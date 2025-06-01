@@ -13,7 +13,6 @@
             <h1>AI Playground</h1>
             <div class="header-actions">
                 <button id="theme-toggle-button" title="Toggle theme">
-                    <!-- SVG for theme toggle will be updated by JS -->
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sun"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-moon" style="display:none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                 </button>
@@ -26,10 +25,8 @@
 
     <main>
         <div class="container">
-            <div id="chat-container"> <!-- This ID can be changed to something like id="chat-container" -->
+            <div id="chat-container">
                 <div id="message-display-area">
-                    <!-- Messages will be added here by JavaScript -->
-                    <!-- Example of how messages might look: -->
                     <div class="message user-message">
                         <p>Hello, AI!</p>
                         <span class="timestamp">10:00 AM</span>
@@ -52,8 +49,7 @@
         </div>
     </main>
 
-    <!-- Settings Dialog (Modal) -->
-    <div id="settings-dialog" class="modal"> <!-- Initially hidden -->
+    <div id="settings-dialog" class="modal">
         <div class="modal-content">
             <div class="modal-header">
                 <h2>Settings</h2>
@@ -67,24 +63,20 @@
 
                 <div id="api-settings-tab" class="tab-content active">
                     <div class="form-group">
-                        <label for="custom-provider-select">Provider:</label> <!-- Label now points to the new container ID -->
-                        <div id="custom-provider-select" class="custom-select-container"> <!-- Re-use .custom-select-container class for styling consistency -->
-                            <div class="selected-value-display" tabindex="0"> <!-- Re-use .selected-value-display -->
+                        <label for="custom-provider-select">Provider:</label>
+                        <div id="custom-provider-select" class="custom-select-container">
+                            <div class="selected-value-display" tabindex="0">
                                 <span id="selected-provider-name">Select a provider...</span>
                                 <svg class="dropdown-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                             </div>
-                            <div class="options-panel"> <!-- Re-use .options-panel -->
-                                <ul id="provider-options-list" class="options-list"> <!-- Re-use .options-list -->
-                                    <!-- Provider options will be populated by JavaScript -->
-                                    <!-- Example: <li data-value="openai">OpenAI-Compatible</li> -->
-                                    <!-- Example: <li data-value="googleai">Google AI</li> -->
+                            <div class="options-panel">
+                                <ul id="provider-options-list" class="options-list">
                                 </ul>
-                                <!-- No search bar or empty message needed for the provider dropdown as it has few static options -->
                             </div>
                         </div>
                     </div>
 
-                    <div class="form-group" id="api-url-group"> <!-- Initially visible, JS will hide if not openai -->
+                    <div class="form-group" id="api-url-group">
                         <label for="api-url">API URL:</label>
                         <input type="text" id="api-url" placeholder="Enter API URL (e.g., https://api.openai.com/v1)">
                     </div>
@@ -95,27 +87,30 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="custom-model-select">Select Model:</label> <!-- Label now points to a conceptual ID -->
-                        <div id="custom-model-select" class="custom-select-container">
-                            <div class="selected-value-display" tabindex="0">
-                                <span id="selected-model-name">Select a model...</span>
-                                <svg class="dropdown-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <label for="custom-model-select">Select Model:</label>
+                        <div class="model-dropdown-wrapper">
+                            <div id="custom-model-select" class="custom-select-container">
+                                <div class="selected-value-display" tabindex="0">
+                                    <span id="selected-model-name">Select a model...</span>
+                                    <svg class="dropdown-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                </div>
+                                <div class="options-panel">
+                                    <input type="text" id="embedded-model-search" class="embedded-search-input" placeholder="Search models...">
+                                    <ul id="model-options-list" class="options-list">
+                                    </ul>
+                                    <div id="model-empty-message" class="empty-message" style="display: none;">No models found.</div>
+                                </div>
                             </div>
-                            <div class="options-panel">
-                                <input type="text" id="embedded-model-search" class="embedded-search-input" placeholder="Search models...">
-                                <ul id="model-options-list" class="options-list">
-                                    <!-- Model options will be populated by JavaScript -->
-                                    <!-- Example: <li data-value="model1-openai">GPT-4 (OpenAI)</li> -->
-                                </ul>
-                                <div id="model-empty-message" class="empty-message" style="display: none;">No models found.</div>
-                            </div>
+                            <button id="refresh-models-button" class="icon-button refresh-button" title="Refresh model list">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                            </button>
                         </div>
                     </div>
                 </div>
 
                 <div id="api-params-tab" class="tab-content">
                     <div class="form-group parameter-control">
-                        <div class="label-help-container"> <!-- New wrapper for label and help icon -->
+                        <div class="label-help-container">
                             <label for="temperature">Temperature:</label>
                             <button class="help-icon" data-param-id="temperature" aria-label="Help for Temperature" title="Parameter help">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
@@ -193,14 +188,18 @@
                             </label>
                         </div>
                     </div>
-                    <div class="form-group action-buttons-footer"> <!-- Wrapper for button -->
+                    <div class="form-group action-buttons-footer">
                         <button id="reset-params-button" class="button secondary-button">Reset Parameters to Defaults</button>
                     </div>
-                </div>
-            </div>
-        </div>
-    </div>
+                </div> <!-- end of #api-params-tab -->
+            </div> <!-- end of .modal-body -->
+        </div> <!-- end of .modal-content -->
+    </div> <!-- end of #settings-dialog -->
 
-    <script src="script.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/api_service.js"></script>
+    <script src="js/settings_manager.js"></script>
+    <script src="js/ui_handlers.js"></script>
+    <script src="js/main.js"></script>
 </body>
 </html>

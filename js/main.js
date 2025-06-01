@@ -49,12 +49,19 @@ document.addEventListener('DOMContentLoaded', () => {
         DEFAULT_SETTINGS: window.DEFAULT_SETTINGS,
         API_PARAM_DESCRIPTIONS: window.API_PARAM_DESCRIPTIONS
     };
+    // Pass the uiElements object to UiHandlers init
     window.UiHandlers.init(uiElements, appConfig, window.SettingsManager, window.ApiService);
 
     // --- Initial Settings Load & Application ---
-    const loadedSettings = window.SettingsManager.loadSettings();
-    window.currentSelectedProviderValue = loadedSettings.apiSettings.provider;
-    window.currentSelectedModelValue = loadedSettings.apiSettings.selectedModelValue;
+    const loadedSettings = window.SettingsManager.loadSettings(); // This also updates SettingsManager._currentAppSettings
+
+    // Update global state variables based on the potentially modified provider from loadedSettings
+    window.currentSelectedProviderValue = loadedSettings.lastActiveProvider;
+    // Get the specific apiSettings for the now active provider
+    const activeProviderApiSettings = loadedSettings.apiSettings[window.currentSelectedProviderValue] ||
+                                    window.DEFAULT_SETTINGS.apiSettings[window.currentSelectedProviderValue]; // Fallback
+    window.currentSelectedModelValue = activeProviderApiSettings.selectedModelValue;
+
     window.UiHandlers.applySettingsToDOM(loadedSettings);
 
     // --- Event Listeners Setup ---
@@ -76,8 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
         link.addEventListener('click', () => window.UiHandlers.handleTabSwitch(link));
     });
 
-    // --- API Credential Change Handling & Saving ---
-    function handleApiCredentialsChange(isUrlChange = false) {
+    function handleApiCredentialsChange() {
         console.log("API credentials changed. Attempting to refresh models if applicable.");
         let canFetch = false;
         let credErrorMessage = "API configuration incomplete for model fetching.";
@@ -100,7 +106,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (canFetch) {
-            // Credentials changed, so bypass cache for this fetch.
             window.UiHandlers.fetchAndPopulateModels(true).catch(err => console.error("Model fetch on credential change failed:", err));
         } else {
             window.UiHandlers.updateModelDropdownOnCredentialError(credErrorMessage);
@@ -116,18 +121,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (uiElements.apiUrlInput) {
         uiElements.apiUrlInput.addEventListener('input', () => {
             window.SettingsManager.saveSettings(window.SettingsManager.getCurrentSettings(uiElements));
-            if (window.currentSelectedProviderValue === 'openai') { // Only relevant for OpenAI
-                handleApiCredentialsChange(true); // Pass true if it's a URL change, though current handleApiCredentialsChange doesn't use it
+            if (window.currentSelectedProviderValue === 'openai') {
+                handleApiCredentialsChange();
             }
         });
     }
 
-    // Custom Provider Dropdown (listeners are inside UiHandlers.populateProviderOptions which calls fetch(true))
     if (uiElements.selectedProviderDisplay) {
         uiElements.selectedProviderDisplay.addEventListener('click', (event) => window.UiHandlers.toggleProviderDropdown(event));
     }
 
-    // Custom Model Dropdown
     if (uiElements.modelSelectedDisplay) {
         uiElements.modelSelectedDisplay.addEventListener('click', (event) => window.UiHandlers.toggleModelDropdown(event));
     }
@@ -136,7 +139,6 @@ document.addEventListener('DOMContentLoaded', () => {
         uiElements.embeddedModelSearchInput.addEventListener('click', (event) => event.stopPropagation());
     }
 
-    // Help Icons Tooltips
     uiElements.helpIcons?.forEach(icon => {
         icon.addEventListener('click', (event) => {
             event.stopPropagation();
@@ -154,7 +156,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Reset Parameters Button
     if (uiElements.resetParamsButton) {
         uiElements.resetParamsButton.addEventListener('click', () => {
             if (confirm("Are you sure you want to reset all API parameters to their default values?")) {
@@ -169,13 +170,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         toggleCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
                     }
                 }
+                // SettingsManager.saveSettings is called by each toggle's change event.
+                // An explicit final save ensures everything is captured if some toggles didn't change state but inputs did.
                 window.SettingsManager.saveSettings(window.SettingsManager.getCurrentSettings(uiElements));
                 console.log("API parameters have been reset and saved.");
             }
         });
     }
 
-    // API Parameter number inputs (for saving on input)
     if (uiElements.apiParamsTab) {
         for (const paramId in window.DEFAULT_SETTINGS.apiParameters) {
             const inputElement = document.getElementById(paramId);
@@ -184,24 +186,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.SettingsManager.saveSettings(window.SettingsManager.getCurrentSettings(uiElements));
                 });
             }
+            // Toggle change listeners (which call saveSettings) are set up in UiHandlers.initApiParamsToggles
         }
     }
 
-    // Auto-adjust textarea height
     if (uiElements.messageInput) {
         uiElements.messageInput.addEventListener('input', function() {
             window.UiHandlers.adjustTextareaHeight(this);
         });
     }
 
-    // Refresh Models Button Listener
     if (uiElements.refreshModelsButton) {
         uiElements.refreshModelsButton.addEventListener('click', async () => {
             console.log("Refresh models button clicked.");
             uiElements.refreshModelsButton.classList.add('loading');
             uiElements.refreshModelsButton.disabled = true;
             try {
-                await window.UiHandlers.fetchAndPopulateModels(true); // bypassCache = true
+                await window.UiHandlers.fetchAndPopulateModels(true);
             } catch (error) {
                 console.error("Error during manual model refresh:", error);
             } finally {
@@ -211,7 +212,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Unified Window Click Listener
     window.addEventListener('click', (event) => {
         if (uiElements.settingsDialog && event.target === uiElements.settingsDialog) {
             window.UiHandlers.closeSettingsDialog();
@@ -239,33 +239,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // --- Initial Model Fetch (Refined) ---
+    // --- Initial Model Fetch ---
     console.log("Attempting initial model fetch based on loaded/default settings...");
-    let initialFetchCanProceed = false;
-    let initialCredErrorMessage = "API configuration incomplete for model fetching.";
-    const initialProvider = window.currentSelectedProviderValue; // Use the already set global value
+    const initialProvider = window.currentSelectedProviderValue;
     const initialApiKey = uiElements.apiKeyInput.value.trim();
     const initialApiUrl = uiElements.apiUrlInput.value.trim();
+    let initialFetchCanProceed = false;
+    let initialCredErrorMessage = "API configuration incomplete for model fetching.";
 
     if (initialProvider === 'openai') {
-        if (initialApiKey && initialApiUrl) {
-            initialFetchCanProceed = true;
-        } else {
-            initialCredErrorMessage = "API key and URL required for OpenAI models.";
-        }
+        if (initialApiKey && initialApiUrl) initialFetchCanProceed = true;
+        else initialCredErrorMessage = "API key and URL required for OpenAI models.";
     } else if (initialProvider === 'googleai') {
-        if (initialApiKey) {
-            initialFetchCanProceed = true;
-        } else {
-            initialCredErrorMessage = "API key required for Google AI models.";
-        }
+        if (initialApiKey) initialFetchCanProceed = true;
+        else initialCredErrorMessage = "API key required for Google AI models.";
     } else {
         initialCredErrorMessage = `Provider "${initialProvider || 'None'}" not configured for model fetching or unknown.`;
     }
 
     if (initialFetchCanProceed) {
         console.log(`Initial fetch for provider "${initialProvider}" can proceed.`);
-        // Initial load should try to use cache first, so bypassCache = false (or default)
         window.UiHandlers.fetchAndPopulateModels(false).catch(err => console.error("Initial model fetch failed:", err));
     } else {
         console.log(`Skipping initial model fetch: ${initialCredErrorMessage}`);

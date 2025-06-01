@@ -21,7 +21,7 @@ const UiHandlers = {
         this.initApiParamsToggles();
     },
 
-    setTheme: function(theme) {
+    setTheme: function(theme) { /* ... as before ... */
         document.body.classList.remove('light-mode', 'dark-mode');
         const sunIcon = this.elements.themeToggleButton?.querySelector('.icon-sun');
         const moonIcon = this.elements.themeToggleButton?.querySelector('.icon-moon');
@@ -36,22 +36,19 @@ const UiHandlers = {
         }
         localStorage.setItem('theme', theme);
     },
-
-    initTheme: function() {
+    initTheme: function() { /* ... as before ... */
         const savedTheme = localStorage.getItem('theme');
         if (savedTheme) this.setTheme(savedTheme);
         else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) this.setTheme('dark');
         else this.setTheme('dark');
     },
-
-    openSettingsDialog: function() {
+    openSettingsDialog: function() { /* ... as before ... */
         if (this.elements.settingsDialog) this.elements.settingsDialog.classList.add('active');
     },
-    closeSettingsDialog: function() {
+    closeSettingsDialog: function() { /* ... as before ... */
         if (this.elements.settingsDialog) this.elements.settingsDialog.classList.remove('active');
     },
-
-    handleTabSwitch: function(clickedLink) {
+    handleTabSwitch: function(clickedLink) { /* ... as before ... */
         if (!clickedLink) return;
         const tabId = clickedLink.dataset.tab;
         this.elements.tabLinks?.forEach(l => l.classList.remove('active'));
@@ -63,8 +60,15 @@ const UiHandlers = {
 
     toggleApiUrlField: function(providerValue) {
         if (this.elements.apiUrlGroup) {
-            this.elements.apiUrlGroup.style.display = (providerValue === 'openai') ? 'block' : 'none';
-        } else console.error('apiUrlGroup not found for toggleApiUrlField');
+            const providerUsesApiUrl = window.DEFAULT_SETTINGS.apiSettings[providerValue]?.hasOwnProperty('apiUrl');
+            if (providerValue === 'openai' && providerUsesApiUrl) {
+                this.elements.apiUrlGroup.style.display = 'block';
+            } else {
+                this.elements.apiUrlGroup.style.display = 'none';
+            }
+        } else {
+            console.error('apiUrlGroup (form group) not found for toggleApiUrlField');
+        }
     },
 
     populateProviderOptions: function() {
@@ -77,27 +81,84 @@ const UiHandlers = {
             if (option.value === window.currentSelectedProviderValue) li.classList.add('selected-option');
 
             li.addEventListener('click', () => {
-                if (this.elements.selectedProviderNameSpan) this.elements.selectedProviderNameSpan.textContent = option.text;
-                const providerChanged = window.currentSelectedProviderValue !== option.value;
-                window.currentSelectedProviderValue = option.value;
+                const newProviderId = option.value;
+                const oldProviderId = window.currentSelectedProviderValue;
 
-                this.populateProviderOptions();
-                if (this.elements.customProviderSelect) this.elements.customProviderSelect.classList.remove('open');
+                if (this.elements.selectedProviderNameSpan) {
+                    this.elements.selectedProviderNameSpan.textContent = option.text;
+                }
 
-                if (providerChanged) {
-                    this.toggleApiUrlField(window.currentSelectedProviderValue);
-                    this.fetchAndPopulateModels(true).then(() => { // bypassCache = true for provider change
-                        this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
-                    }).catch(err => console.error("Error fetching models after provider change:", err));
+                if (oldProviderId !== newProviderId) {
+                    window.currentSelectedProviderValue = newProviderId; // Update global state immediately
+                    console.log(`UiHandlers: Provider changed to: ${newProviderId}`);
+
+                    // Attempt to load settings for the new provider from the last fully loaded/saved state
+                    // Fallback to DEFAULT_SETTINGS for this specific provider if not found in _currentAppSettings
+                    let providerSettingsToApply =
+                        this.settingsManager._currentAppSettings?.apiSettings?.[newProviderId] ||
+                        JSON.parse(JSON.stringify(window.DEFAULT_SETTINGS.apiSettings[newProviderId]));
+
+                    // Ensure the structure is complete based on DEFAULT_SETTINGS for that provider type
+                    if (!providerSettingsToApply) { // Should only happen if newProviderId isn't in DEFAULT_SETTINGS
+                        console.warn(`UiHandlers: No default settings found for newly selected provider "${newProviderId}". Initializing minimally.`);
+                        providerSettingsToApply = { apiKey: '', selectedModelValue: null };
+                        // Check if this provider type (from DEFAULT_SETTINGS structure) should have an apiUrl
+                        if (window.DEFAULT_SETTINGS.apiSettings[newProviderId]?.hasOwnProperty('apiUrl')) {
+                            providerSettingsToApply.apiUrl = window.DEFAULT_SETTINGS.apiSettings[newProviderId].apiUrl || '';
+                        }
+                    } else { // Merge with defaults to ensure all keys are present (apiKey, selectedModelValue, apiUrl if applicable)
+                        const defaultProviderSettings = window.DEFAULT_SETTINGS.apiSettings[newProviderId] || {};
+                        providerSettingsToApply.apiKey = providerSettingsToApply.apiKey ?? defaultProviderSettings.apiKey ?? '';
+                        if (defaultProviderSettings.hasOwnProperty('apiUrl')) {
+                            providerSettingsToApply.apiUrl = providerSettingsToApply.apiUrl ?? defaultProviderSettings.apiUrl ?? '';
+                        } else {
+                            delete providerSettingsToApply.apiUrl; // Ensure it's not carried over if new provider doesn't use it
+                        }
+                        providerSettingsToApply.selectedModelValue = providerSettingsToApply.selectedModelValue ?? defaultProviderSettings.selectedModelValue ?? null;
+                    }
+
+                    // Apply these settings to the UI elements
+                    if (this.elements.apiKeyInput) {
+                        this.elements.apiKeyInput.value = providerSettingsToApply.apiKey;
+                    }
+                    if (this.elements.apiUrlInput) {
+                        if (providerSettingsToApply.hasOwnProperty('apiUrl')) {
+                            this.elements.apiUrlInput.value = providerSettingsToApply.apiUrl;
+                        } else {
+                            this.elements.apiUrlInput.value = ''; // Clear if new provider doesn't use it
+                        }
+                    }
+                    window.currentSelectedModelValue = providerSettingsToApply.selectedModelValue; // Update global model state
+
+                    console.log(`UiHandlers: Applied settings for ${newProviderId}. API Key, URL (if applicable) updated. Model value set to ${window.currentSelectedModelValue}.`);
+
+                    this.toggleApiUrlField(newProviderId);
+
+                    this.fetchAndPopulateModels(true) // bypassCache = true for provider change
+                        .then(() => {
+                            console.log("UiHandlers: Saving settings after provider change and model fetch.");
+                            this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
+                        })
+                        .catch(err => {
+                            console.error("UiHandlers: Error during model fetch after provider change:", err);
+                            this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
+                        });
                 } else {
+                    // Provider not changed, but a click happened. Save current state just in case.
+                    // This path might be redundant if no actual state changed.
                     this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
+                }
+
+                this.populateProviderOptions(); // Re-render provider list to update .selected-option class
+                if (this.elements.customProviderSelect) {
+                    this.elements.customProviderSelect.classList.remove('open');
                 }
             });
             this.elements.providerOptionsList.appendChild(li);
         });
     },
 
-    toggleProviderDropdown: function(event) {
+    toggleProviderDropdown: function(event) { /* ... as before ... */
         event.stopPropagation();
         if (this.elements.customModelSelect?.classList.contains('open')) this.elements.customModelSelect.classList.remove('open');
         if (this.elements.customProviderSelect) {
@@ -105,11 +166,9 @@ const UiHandlers = {
             if (this.elements.customProviderSelect.classList.contains('open')) this.populateProviderOptions();
         }
     },
-
-    showModelLoading: function(isLoading, message = 'Loading models...') {
+    showModelLoading: function(isLoading, message = 'Loading models...') { /* ... as before ... */
         if (!this.elements.modelOptionsPanel || !this.elements.modelOptionsList || !this.elements.modelEmptyMessage || !this.elements.embeddedModelSearchInput || !this.elements.selectedModelNameSpan) {
-            console.warn("Model dropdown elements not found for showModelLoading");
-            return;
+            console.warn("Model dropdown elements not found for showModelLoading"); return;
         }
         if (isLoading) {
             this.elements.selectedModelNameSpan.textContent = message;
@@ -121,31 +180,18 @@ const UiHandlers = {
         } else {
             this.elements.embeddedModelSearchInput.style.display = 'block';
             this.elements.modelOptionsList.style.display = 'block';
-            // modelEmptyMessage display is handled by populateModelOptions based on content
         }
     },
-
-    populateModelOptions: function(modelsToDisplay) {
+    populateModelOptions: function(modelsToDisplay) { /* ... as before, using this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements)) ... */
         if (!this.elements.modelOptionsList || !this.elements.selectedModelNameSpan || !this.elements.modelEmptyMessage || !this.elements.embeddedModelSearchInput) {
-            console.error("Model dropdown UI elements not found for populateModelOptions.");
-            return;
+            console.error("Model dropdown UI elements not found for populateModelOptions."); return;
         }
-
-        if (modelsToDisplay !== undefined) {
-            this._currentProviderModelList = modelsToDisplay || [];
-        }
-
+        if (modelsToDisplay !== undefined) this._currentProviderModelList = modelsToDisplay || [];
         const searchTerm = this.elements.embeddedModelSearchInput.value.toLowerCase();
-        const filteredModels = this._currentProviderModelList.filter(model =>
-            model.text.toLowerCase().includes(searchTerm)
-        );
-
+        const filteredModels = this._currentProviderModelList.filter(model => model.text.toLowerCase().includes(searchTerm));
         this.elements.modelOptionsList.innerHTML = '';
-
         if (filteredModels.length === 0) {
-            this.elements.modelEmptyMessage.textContent = this._currentProviderModelList.length === 0 ?
-                (this.elements.modelEmptyMessage.textContent || 'No models available for this provider.') :
-                'No models match your search.';
+            this.elements.modelEmptyMessage.textContent = this._currentProviderModelList.length === 0 ? (this.elements.modelEmptyMessage.textContent || 'No models available for this provider.') : 'No models match your search.';
             this.elements.modelEmptyMessage.style.display = 'block';
         } else {
             this.elements.modelEmptyMessage.style.display = 'none';
@@ -153,9 +199,7 @@ const UiHandlers = {
                 const li = document.createElement('li');
                 li.textContent = model.text;
                 li.dataset.value = model.id;
-
                 if (model.id === window.currentSelectedModelValue) li.classList.add('selected-option');
-
                 li.addEventListener('click', () => {
                     if (this.elements.selectedModelNameSpan) this.elements.selectedModelNameSpan.textContent = model.text;
                     if (window.currentSelectedModelValue !== model.id) {
@@ -168,7 +212,6 @@ const UiHandlers = {
                 this.elements.modelOptionsList.appendChild(li);
             });
         }
-
         const trulySelectedModel = this._currentProviderModelList.find(m => m.id === window.currentSelectedModelValue);
         if (trulySelectedModel) {
             this.elements.selectedModelNameSpan.textContent = trulySelectedModel.text;
@@ -182,12 +225,8 @@ const UiHandlers = {
             this.elements.selectedModelNameSpan.textContent = this.config.predefinedModelOptions[0]?.text || "Select a model...";
         }
     },
-
-    filterModelOptions: function() {
-        this.populateModelOptions();
-    },
-
-    toggleModelDropdown: function(event) {
+    filterModelOptions: function() { this.populateModelOptions(); },
+    toggleModelDropdown: function(event) { /* ... as before ... */
         event.stopPropagation();
         if (this.elements.customProviderSelect?.classList.contains('open')) this.elements.customProviderSelect.classList.remove('open');
         if (this.elements.customModelSelect) {
@@ -198,7 +237,6 @@ const UiHandlers = {
             }
         }
     },
-
     removeTooltip: function(tooltipElement, isClickRemoval) { /* ... as before ... */
         if (tooltipElement) {
             tooltipElement.classList.remove('visible');
@@ -250,62 +288,83 @@ const UiHandlers = {
         }
     },
 
-    applySettingsToDOM: function(settingsToApply) {
-        console.log("UiHandlers: Applying settings to DOM...", settingsToApply);
-        const { apiSettings, apiParameters } = settingsToApply;
+    applySettingsToDOM: function(settingsToApply) { /* ... as before, with refined provider settings application ... */
+        console.log("UiHandlers: Applying settings to DOM:", settingsToApply);
 
-        if (this.elements.selectedProviderNameSpan && this.elements.providerOptionsList && this.elements.customProviderSelect) {
-            window.currentSelectedProviderValue = apiSettings.provider || this.config.DEFAULT_SETTINGS.apiSettings.provider;
-            const providerOption = this.config.predefinedProviderOptions.find(p => p.value === window.currentSelectedProviderValue);
-            if (providerOption) {
-                this.elements.selectedProviderNameSpan.textContent = providerOption.text;
-            } else {
-                window.currentSelectedProviderValue = this.config.DEFAULT_SETTINGS.apiSettings.provider;
-                const defaultProvider = this.config.predefinedProviderOptions.find(p => p.value === window.currentSelectedProviderValue);
-                this.elements.selectedProviderNameSpan.textContent = defaultProvider ? defaultProvider.text : 'Select Provider';
+        let activeProviderId = settingsToApply.lastActiveProvider || this.config.DEFAULT_SETTINGS.lastActiveProvider;
+        if (!this.config.predefinedProviderOptions.some(p => p.value === activeProviderId)) {
+            console.warn(`Last active provider "${activeProviderId}" is not valid. Falling back to default.`);
+            activeProviderId = this.config.DEFAULT_SETTINGS.lastActiveProvider;
+        }
+        window.currentSelectedProviderValue = activeProviderId;
+        console.log(`UiHandlers: Current provider set to: ${window.currentSelectedProviderValue}`);
+
+        let currentProviderApiSettings = JSON.parse(JSON.stringify(this.config.DEFAULT_SETTINGS.apiSettings[window.currentSelectedProviderValue] || { apiKey: '', selectedModelValue: null }));
+        if (settingsToApply.apiSettings && settingsToApply.apiSettings[window.currentSelectedProviderValue]) {
+            const loadedProviderSettings = settingsToApply.apiSettings[window.currentSelectedProviderValue];
+            currentProviderApiSettings.apiKey = loadedProviderSettings.apiKey ?? currentProviderApiSettings.apiKey;
+            if (currentProviderApiSettings.hasOwnProperty('apiUrl')) { // Only apply if default for this provider type has it
+                currentProviderApiSettings.apiUrl = loadedProviderSettings.apiUrl ?? currentProviderApiSettings.apiUrl;
             }
-            this.populateProviderOptions();
-            this.toggleApiUrlField(window.currentSelectedProviderValue);
+             // Ensure selectedModelValue is taken from loaded if present, even if it's null
+            if (loadedProviderSettings.hasOwnProperty('selectedModelValue')) {
+                currentProviderApiSettings.selectedModelValue = loadedProviderSettings.selectedModelValue;
+            } else { // If not in loaded, take from default for this provider
+                 currentProviderApiSettings.selectedModelValue = (this.config.DEFAULT_SETTINGS.apiSettings[window.currentSelectedProviderValue] || {}).selectedModelValue;
+            }
         }
 
-        if (this.elements.apiKeyInput) this.elements.apiKeyInput.value = apiSettings.apiKey || '';
+        if (this.elements.apiKeyInput) this.elements.apiKeyInput.value = currentProviderApiSettings.apiKey;
         if (this.elements.apiUrlInput) {
-            this.elements.apiUrlInput.value = apiSettings.apiUrl || '';
-            if (window.currentSelectedProviderValue !== 'openai' && this.elements.apiUrlInput.value === this.config.DEFAULT_SETTINGS.apiSettings.apiUrl) {
-                 if (!apiSettings.apiUrl && (this.config.DEFAULT_SETTINGS.apiSettings.provider !== 'openai' || !this.config.DEFAULT_SETTINGS.apiSettings.apiUrl.includes('openai'))) {
-                    this.elements.apiUrlInput.value = '';
-                 } else if (!apiSettings.apiUrl) {
-                    this.elements.apiUrlInput.value = '';
-                 }
+            if (currentProviderApiSettings.hasOwnProperty('apiUrl')) {
+                this.elements.apiUrlInput.value = currentProviderApiSettings.apiUrl;
+            } else {
+                this.elements.apiUrlInput.value = '';
+            }
+        }
+        this.toggleApiUrlField(window.currentSelectedProviderValue);
+
+        window.currentSelectedModelValue = currentProviderApiSettings.selectedModelValue; // This can be null
+        console.log(`UiHandlers: Current model value set to: ${window.currentSelectedModelValue}`);
+
+        if (this.elements.selectedProviderNameSpan) {
+            const providerOption = this.config.predefinedProviderOptions.find(p => p.value === window.currentSelectedProviderValue);
+            this.elements.selectedProviderNameSpan.textContent = providerOption ? providerOption.text : 'Select Provider';
+        }
+        this.populateProviderOptions();
+
+        if (this.elements.selectedModelNameSpan) {
+            if (window.currentSelectedModelValue) {
+                this.elements.selectedModelNameSpan.textContent = `Saved: ${String(window.currentSelectedModelValue).substring(0,20)}...`;
+            } else {
+                this.elements.selectedModelNameSpan.textContent = this.config.predefinedModelOptions[0]?.text || 'Select a model...';
             }
         }
 
-        window.currentSelectedModelValue = apiSettings.selectedModelValue || this.config.DEFAULT_SETTINGS.apiSettings.selectedModelValue;
-        if (window.currentSelectedModelValue && this.elements.selectedModelNameSpan) {
-            // Try to find in predefined as a very basic placeholder. Actual text set by fetch.
-            const tempModel = this.config.predefinedModelOptions.find(m => m.id === window.currentSelectedModelValue) || this._currentProviderModelList.find(m => m.id === window.currentSelectedModelValue);
-            this.elements.selectedModelNameSpan.textContent = tempModel ? tempModel.text : `Saved: ${String(window.currentSelectedModelValue).substring(0,20)}...`;
-        } else if (this.elements.selectedModelNameSpan) {
-            this.elements.selectedModelNameSpan.textContent = 'Select a model...';
-        }
-
-        if (apiParameters && this.elements.apiParamsTab) {
+        const apiParametersToApply = settingsToApply.apiParameters || this.config.DEFAULT_SETTINGS.apiParameters;
+        if (apiParametersToApply && this.elements.apiParamsTab) {
             for (const paramId in this.config.DEFAULT_SETTINGS.apiParameters) {
-                const paramSettings = apiParameters[paramId] || this.config.DEFAULT_SETTINGS.apiParameters[paramId];
-                const inputElement = document.getElementById(paramId);
-                const toggleCheckbox = document.getElementById(`enable-${paramId}`);
+                const paramSettings = apiParametersToApply[paramId] || this.config.DEFAULT_SETTINGS.apiParameters[paramId];
+                const inputElement = this.elements.apiParamsTab.querySelector(`#${paramId}`);
+                const toggleCheckbox = this.elements.apiParamsTab.querySelector(`#enable-${paramId}`);
                 if (inputElement) inputElement.value = paramSettings.value;
                 if (toggleCheckbox) {
+                    const previousCheckedState = toggleCheckbox.checked;
                     toggleCheckbox.checked = paramSettings.enabled;
-                    const changeEvent = new Event('change', { bubbles: true });
-                    toggleCheckbox.dispatchEvent(changeEvent);
+                    if(inputElement) inputElement.disabled = !toggleCheckbox.checked;
+                    // Only dispatch if the programmatic change actually altered the state
+                    // This prevents saveSettings from being called if loaded state matched existing DOM state
+                    if (previousCheckedState !== toggleCheckbox.checked) {
+                        const changeEvent = new Event('change', { bubbles: true });
+                        toggleCheckbox.dispatchEvent(changeEvent);
+                    }
                 }
             }
         }
         console.log("UiHandlers: Settings applied to DOM.");
     },
 
-    adjustTextareaHeight: function(textarea) {
+    adjustTextareaHeight: function(textarea) { /* ... as before ... */
         if (!textarea) return;
         textarea.style.height = 'auto';
         textarea.style.height = (textarea.scrollHeight) + 'px';
@@ -317,13 +376,11 @@ const UiHandlers = {
         }
     },
 
-    fetchAndPopulateModels: async function(bypassCache = false) {
+    fetchAndPopulateModels: async function(bypassCache = false) { /* ... as before, using this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements)) ... */
         if (this._isFetchingModels) {
-            console.log("Model fetch already in progress.");
-            return;
+            console.log("Model fetch already in progress."); return;
         }
         this._isFetchingModels = true;
-
         const provider = window.currentSelectedProviderValue;
         const apiKey = this.elements.apiKeyInput?.value.trim();
         const apiUrl = this.elements.apiUrlInput?.value.trim();
@@ -331,36 +388,20 @@ const UiHandlers = {
         let canFetch = true;
 
         if (provider === 'openai') {
-            if (!apiKey || !apiUrl) {
-                loadingMessage = "API key and URL required.";
-                canFetch = false;
-            }
+            if (!apiKey || !apiUrl) { loadingMessage = "API key and URL required."; canFetch = false; }
         } else if (provider === 'googleai') {
-            if (!apiKey) {
-                loadingMessage = "API key required.";
-                canFetch = false;
-            }
-        } else {
-            loadingMessage = `Provider "${provider || 'None'}" not supported.`;
-            canFetch = false;
-        }
+            if (!apiKey) { loadingMessage = "API key required."; canFetch = false; }
+        } else { loadingMessage = `Provider "${provider || 'None'}" not supported.`; canFetch = false; }
 
         this.showModelLoading(true, loadingMessage);
-
         if (!canFetch) {
-            this._currentProviderModelList = [];
-            this.populateModelOptions();
-            this._isFetchingModels = false;
-            return;
+            this._currentProviderModelList = []; this.populateModelOptions();
+            this._isFetchingModels = false; return;
         }
 
         let cacheKey = `modelsCache_${provider}`;
-        if (provider === 'openai') {
-            cacheKey = `modelsCache_openai_${apiUrl}_${apiKey}`;
-        } else if (provider === 'googleai') {
-            cacheKey = `modelsCache_googleai_${apiKey}`;
-        }
-        // If other providers are added, they'll need their specific cache key logic here.
+        if (provider === 'openai') cacheKey = `modelsCache_openai_${apiUrl}_${apiKey}`;
+        else if (provider === 'googleai') cacheKey = `modelsCache_googleai_${apiKey}`;
 
         if (!bypassCache) {
             try {
@@ -370,47 +411,30 @@ const UiHandlers = {
                     const parsedData = JSON.parse(cachedModelsData);
                     if (parsedData && Array.isArray(parsedData.models)) {
                         this._currentProviderModelList = parsedData.models;
-                        const savedModelValue = window.currentSelectedModelValue;
+                        const savedModelValue = window.currentSelectedModelValue; // This is the globally set one
                         let modelToSelect = null;
                         if (savedModelValue && this._currentProviderModelList.some(m => m.id === savedModelValue)) {
                             modelToSelect = savedModelValue;
                         } else if (this._currentProviderModelList.length > 0) {
                             modelToSelect = this._currentProviderModelList[0].id;
                         }
-                        window.currentSelectedModelValue = modelToSelect;
-                        this.populateModelOptions(); // Will use _currentProviderModelList
-                        if (this.settingsManager) this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
-
-                        this.showModelLoading(false);
-                        this._isFetchingModels = false;
-                        return;
-                    } else {
-                        console.warn("Cached model data is invalid, fetching fresh.", parsedData);
-                        sessionStorage.removeItem(cacheKey);
-                    }
+                        window.currentSelectedModelValue = modelToSelect; // Update global state
+                        this.populateModelOptions();
+                        if (this.settingsManager && (savedModelValue !== window.currentSelectedModelValue)) {
+                            this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
+                        }
+                        this.showModelLoading(false); this._isFetchingModels = false; return;
+                    } else { sessionStorage.removeItem(cacheKey); }
                 }
-            } catch (e) {
-                console.error("Error reading from model cache:", e);
-                sessionStorage.removeItem(cacheKey);
-            }
-        } else {
-            console.log("Bypassing model cache for refresh.");
-        }
+            } catch (e) { console.error("Error reading from model cache:", e); sessionStorage.removeItem(cacheKey); }
+        } else { console.log("Bypassing model cache for refresh."); }
 
         let apiResult = { models: [], error: `Model fetching not supported for provider: ${provider || 'None'}.` };
         try {
-            if (provider === 'openai') {
-                apiResult = await this.apiService.fetchOpenAIModels(apiKey, apiUrl);
-            } else if (provider === 'googleai') {
-                apiResult = await this.apiService.fetchGoogleAIModels(apiKey);
-            }
-        } catch (error) {
-            console.error("Error calling ApiService:", error);
-            apiResult.error = error.message || "Failed to call model API.";
-        } finally {
-            this.showModelLoading(false);
-            this._isFetchingModels = false;
-        }
+            if (provider === 'openai') apiResult = await this.apiService.fetchOpenAIModels(apiKey, apiUrl);
+            else if (provider === 'googleai') apiResult = await this.apiService.fetchGoogleAIModels(apiKey);
+        } catch (error) { console.error("Error calling ApiService:", error); apiResult.error = error.message || "Failed to call model API."; }
+        finally { this.showModelLoading(false); this._isFetchingModels = false; }
 
         this._currentProviderModelList = apiResult.models || [];
         let modelSelectionChanged = false;
@@ -420,18 +444,15 @@ const UiHandlers = {
             console.error(`Error fetching models for ${provider}:`, apiResult.error);
             window.currentSelectedModelValue = null;
             if (previouslySelectedValue !== null) modelSelectionChanged = true;
-            // Error message will be set by populateModelOptions if list is empty
         } else {
             console.log(`Fetched ${this._currentProviderModelList.length} models for ${provider}.`);
-            try { // Cache the newly fetched models
+            try {
                 sessionStorage.setItem(cacheKey, JSON.stringify({ models: this._currentProviderModelList, timestamp: Date.now() }));
                 console.log(`Models for ${provider} cached.`);
             } catch (e) { console.error("Error saving models to cache:", e); }
-
             let selectionFound = this._currentProviderModelList.some(m => m.id === previouslySelectedValue);
-            if (selectionFound) {
-                // currentSelectedModelValue remains valid
-            } else if (this._currentProviderModelList.length > 0 && this._currentProviderModelList[0].id !== "") {
+            if (selectionFound) { /* currentSelectedModelValue remains valid */ }
+            else if (this._currentProviderModelList.length > 0 && this._currentProviderModelList[0].id !== "") {
                 window.currentSelectedModelValue = this._currentProviderModelList[0].id;
                 modelSelectionChanged = true;
             } else {
@@ -439,18 +460,13 @@ const UiHandlers = {
                 if (previouslySelectedValue !== null) modelSelectionChanged = true;
             }
         }
-
         this.populateModelOptions();
-
         if (apiResult.error && this.elements.modelEmptyMessage) {
              this.elements.modelEmptyMessage.textContent = apiResult.error;
-             // populateModelOptions will handle display:block if list is empty
         }
-
         if (modelSelectionChanged) {
             this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
         }
     }
 };
-
 window.UiHandlers = UiHandlers;

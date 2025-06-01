@@ -7,20 +7,26 @@ const predefinedProviderOptions = [
 ];
 
 // Initial structure or fallback for model options.
-// Actual models will be populated by API calls or could be defaults here.
 const predefinedModelOptions = [
-    // Example: { text: "GPT-4 (OpenAI Default)", value: "gpt-4" }
-    // For now, main.js will populate this initially based on provider or saved settings.
-    // Let's have a placeholder if no models are loaded.
     { text: "Select a model...", value: "" }
 ];
 
 const DEFAULT_SETTINGS = {
-    apiSettings: {
-        provider: predefinedProviderOptions.length > 0 ? predefinedProviderOptions[0].value : 'openai',
-        apiKey: '',
-        apiUrl: 'https://api.openai.com/v1', // Default for OpenAI-compatible
-        selectedModelValue: null
+    // New top-level key to remember the last active provider, or a general default
+    lastActiveProvider: predefinedProviderOptions.length > 0 ? predefinedProviderOptions[0].value : 'openai',
+
+    apiSettings: { // This is now an object keyed by provider ID
+        "openai": { // Settings specific to 'openai' provider
+            apiKey: '',
+            apiUrl: 'https://api.openai.com/v1', // Default OpenAI URL
+            selectedModelValue: null // Default to null, let dynamic fetching pick first
+        },
+        "googleai": { // Settings specific to 'googleai' provider
+            apiKey: '',
+            // No apiUrl for Google AI model listing/settings in this app's context
+            selectedModelValue: null // Default to null
+        }
+        // Add other providers here with their specific default API settings
     },
     apiParameters: {
         "temperature": { value: 0.7, enabled: true },
@@ -39,18 +45,16 @@ const API_PARAM_DESCRIPTIONS = {
     "presence-penalty": "Positive values penalize new tokens based on whether they appear in the text so far, increasing the model's likelihood to talk about new topics. Values typically range from 0.0 to 2.0."
 };
 
-// Global state variables - these will be managed by settings_manager and main.js
-// They are initialized here with defaults but will be updated by loaded settings in main.js
-let currentSelectedProviderValue = DEFAULT_SETTINGS.apiSettings.provider;
-let currentSelectedModelValue = DEFAULT_SETTINGS.apiSettings.selectedModelValue;
+// Global state variables - initialized with defaults from the new structure.
+// main.js will update these after loading settings from localStorage.
+let currentSelectedProviderValue = DEFAULT_SETTINGS.lastActiveProvider;
+let currentSelectedModelValue = DEFAULT_SETTINGS.apiSettings[DEFAULT_SETTINGS.lastActiveProvider]?.selectedModelValue || null;
 
-// Make constants available for other scripts if using simple global scope (not modules)
-// If using ES6 modules, these would be exported. For this project, assume global for simplicity of setup.
+// Make constants and initial global state available for other scripts
 window.predefinedProviderOptions = predefinedProviderOptions;
-window.predefinedModelOptions = predefinedModelOptions; // This will be more dynamic later
+window.predefinedModelOptions = predefinedModelOptions;
 window.DEFAULT_SETTINGS = DEFAULT_SETTINGS;
 window.API_PARAM_DESCRIPTIONS = API_PARAM_DESCRIPTIONS;
-// currentSelectedProviderValue and currentSelectedModelValue will be updated directly in main.js
-// and accessed by other modules via window scope if necessary, or passed.
+
 window.currentSelectedProviderValue = currentSelectedProviderValue;
 window.currentSelectedModelValue = currentSelectedModelValue;

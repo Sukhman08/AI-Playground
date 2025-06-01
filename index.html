@@ -67,11 +67,21 @@
 
                 <div id="api-settings-tab" class="tab-content active">
                     <div class="form-group">
-                        <label for="provider-select">Provider:</label>
-                        <select id="provider-select">
-                            <option value="openai">OpenAI-Compatible</option>
-                            <option value="googleai">Google AI</option>
-                        </select>
+                        <label for="custom-provider-select">Provider:</label> <!-- Label now points to the new container ID -->
+                        <div id="custom-provider-select" class="custom-select-container"> <!-- Re-use .custom-select-container class for styling consistency -->
+                            <div class="selected-value-display" tabindex="0"> <!-- Re-use .selected-value-display -->
+                                <span id="selected-provider-name">Select a provider...</span>
+                                <svg class="dropdown-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            </div>
+                            <div class="options-panel"> <!-- Re-use .options-panel -->
+                                <ul id="provider-options-list" class="options-list"> <!-- Re-use .options-list -->
+                                    <!-- Provider options will be populated by JavaScript -->
+                                    <!-- Example: <li data-value="openai">OpenAI-Compatible</li> -->
+                                    <!-- Example: <li data-value="googleai">Google AI</li> -->
+                                </ul>
+                                <!-- No search bar or empty message needed for the provider dropdown as it has few static options -->
+                            </div>
+                        </div>
                     </div>
 
                     <div class="form-group" id="api-url-group"> <!-- Initially visible, JS will hide if not openai -->
@@ -85,19 +95,20 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="model-select-search">Select Model:</label>
-                        <div class="dropdown-search-container">
-                            <input type="text" id="model-search-input" placeholder="Search models...">
-                            <select id="model-select" multiple size="5"> <!-- 'multiple' and 'size' for better UX for now -->
-                                <!-- Models will be populated by JavaScript -->
-                                <option value="model1-openai">GPT-4 (OpenAI)</option>
-                                <option value="model2-openai">GPT-3.5-turbo (OpenAI)</option>
-                                <option value="model1-google">Gemini-Pro (Google)</option>
-                                <!-- Add more dummy models for testing -->
-                                <option value="model3-openai">Davinci-002 (OpenAI)</option>
-                                <option value="model4-openai">Curie-001 (OpenAI)</option>
-                                <option value="model2-google">Bison-001 (Google)</option>
-                            </select>
+                        <label for="custom-model-select">Select Model:</label> <!-- Label now points to a conceptual ID -->
+                        <div id="custom-model-select" class="custom-select-container">
+                            <div class="selected-value-display" tabindex="0">
+                                <span id="selected-model-name">Select a model...</span>
+                                <svg class="dropdown-arrow" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            </div>
+                            <div class="options-panel">
+                                <input type="text" id="embedded-model-search" class="embedded-search-input" placeholder="Search models...">
+                                <ul id="model-options-list" class="options-list">
+                                    <!-- Model options will be populated by JavaScript -->
+                                    <!-- Example: <li data-value="model1-openai">GPT-4 (OpenAI)</li> -->
+                                </ul>
+                                <div id="model-empty-message" class="empty-message" style="display: none;">No models found.</div>
+                            </div>
                         </div>
                     </div>
                 </div>

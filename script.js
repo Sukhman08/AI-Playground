@@ -1,3 +1,21 @@
+// Define modelOptions directly if the original select is removed
+const predefinedModelOptions = [
+    { text: "GPT-4 (OpenAI)", value: "gpt-4" },
+    { text: "GPT-3.5-Turbo (OpenAI)", value: "gpt-3.5-turbo" },
+    { text: "Gemini-Pro (Google)", value: "gemini-pro" },
+    { text: "Davinci-002 (OpenAI)", value: "davinci-002" },
+    { text: "Curie-001 (OpenAI)", value: "curie-001" },
+    { text: "Bison-001 (Google)", value: "bison-001" }
+];
+let currentSelectedModelValue = null;
+
+// Define providerOptions directly
+const predefinedProviderOptions = [
+    { text: "OpenAI-Compatible", value: "openai" },
+    { text: "Google AI", value: "googleai" }
+];
+let currentSelectedProviderValue = null;
+
 document.addEventListener('DOMContentLoaded', () => {
     // DOM Elements
     const settingsButton = document.getElementById('settings-button');
@@ -5,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeSettingsDialogButton = document.getElementById('close-settings-dialog');
     const tabLinks = document.querySelectorAll('.tab-link');
     const tabContents = document.querySelectorAll('.tab-content');
-    const providerSelect = document.getElementById('provider-select');
+    // const providerSelect = document.getElementById('provider-select'); // OLD - REMOVED
     const apiUrlGroup = document.getElementById('api-url-group');
 
     // --- Settings Dialog ---
@@ -21,16 +39,26 @@ document.addEventListener('DOMContentLoaded', () => {
         console.error('Settings button or dialog not found!', settingsButton, settingsDialog);
     }
 
+    // Close settings dialog with button
+    if (closeSettingsDialogButton && settingsDialog) {
+        console.log('Close button found:', closeSettingsDialogButton);
+        closeSettingsDialogButton.addEventListener('click', () => {
+            console.log('Close button clicked!');
+            settingsDialog.classList.remove('active');
+            console.log('Dialog active class removed. Current classes:', settingsDialog.className);
+        });
+    } else {
+        console.error('Close button for settings dialog not found!', closeSettingsDialogButton);
+    }
+
     // --- Theme Switching ---
     const themeToggleButton = document.getElementById('theme-toggle-button');
     const currentTheme = localStorage.getItem('theme');
 
-    // Function to set the theme
     function setTheme(theme) {
         document.body.classList.remove('light-mode', 'dark-mode');
         const sunIcon = document.querySelector('#theme-toggle-button .icon-sun');
         const moonIcon = document.querySelector('#theme-toggle-button .icon-moon');
-
         if (theme === 'light') {
             document.body.classList.add('light-mode');
             if (sunIcon) sunIcon.style.display = 'none';
@@ -43,151 +71,197 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem('theme', theme);
     }
 
-    // Apply saved theme on initial load
     if (currentTheme) {
         setTheme(currentTheme);
     } else {
-        // Default to dark theme if no preference is saved
-        // Check if system prefers dark mode, otherwise default to dark
-        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches && !currentTheme) {
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
              setTheme('dark');
-        } else if (!currentTheme) {
-             setTheme('dark'); // Fallback default
+        } else {
+             setTheme('dark');
         }
     }
 
-    // Event listener for the theme toggle button
     if (themeToggleButton) {
         themeToggleButton.addEventListener('click', () => {
-            let newTheme = 'dark'; // Default to dark
-            if (document.body.classList.contains('dark-mode') || !document.body.classList.contains('light-mode')) {
-                newTheme = 'light';
-            }
+            let newTheme = document.body.classList.contains('light-mode') ? 'dark' : 'light';
             setTheme(newTheme);
         });
     }
-
-    // Close dialog with button
-    if (closeSettingsDialogButton && settingsDialog) {
-        console.log('Close button found:', closeSettingsDialogButton);
-        closeSettingsDialogButton.addEventListener('click', () => {
-            console.log('Close button clicked!');
-            settingsDialog.classList.remove('active');
-            console.log('Dialog active class removed. Current classes:', settingsDialog.className);
-        });
-    } else {
-        console.error('Close button for settings dialog not found!', closeSettingsDialogButton);
-    }
-
-    // Close dialog on outside click
-    window.addEventListener('click', (event) => {
-        // console.log('Window click detected. Target:', event.target); // Can be very noisy
-        if (event.target === settingsDialog) {
-            console.log('Clicked outside modal content (on backdrop).');
-            if (settingsDialog) {
-                settingsDialog.classList.remove('active');
-                console.log('Dialog active class removed due to outside click. Current classes:', settingsDialog.className);
-            }
-        }
-    });
 
     // --- Tab Switching ---
     tabLinks.forEach(link => {
         link.addEventListener('click', () => {
             const tabId = link.dataset.tab;
-
-            // Remove active class from all tabs and contents
             tabLinks.forEach(l => l.classList.remove('active'));
             tabContents.forEach(c => c.classList.remove('active'));
-
-            // Add active class to clicked tab and corresponding content
             link.classList.add('active');
             const activeContent = document.getElementById(tabId);
-            if (activeContent) {
-                activeContent.classList.add('active');
-            }
+            if (activeContent) activeContent.classList.add('active');
         });
     });
 
-    // --- Conditional API URL Field ---
-    function toggleApiUrlField() {
-        if (providerSelect && apiUrlGroup) {
-            if (providerSelect.value === 'openai') {
+    // --- Refactored Conditional API URL Field ---
+    function toggleApiUrlField(providerValue) {
+        // apiUrlGroup is already defined in the outer scope
+        if (apiUrlGroup) {
+            if (providerValue === 'openai') {
                 apiUrlGroup.style.display = 'block';
             } else {
                 apiUrlGroup.style.display = 'none';
             }
+        } else {
+            console.error('apiUrlGroup not found for toggleApiUrlField');
+        }
+    }
+    // Note: The old event listener for the original providerSelect is removed by virtue of it not being re-added.
+
+    // --- Custom Provider Select Dropdown ---
+    const customProviderSelect = document.getElementById('custom-provider-select');
+    const selectedProviderDisplay = customProviderSelect ? customProviderSelect.querySelector('.selected-value-display') : null;
+    const selectedProviderNameSpan = document.getElementById('selected-provider-name');
+    const providerOptionsList = document.getElementById('provider-options-list');
+
+    function populateProviderOptions() {
+        if (!providerOptionsList) return;
+        providerOptionsList.innerHTML = '';
+        predefinedProviderOptions.forEach(option => {
+            const li = document.createElement('li');
+            li.textContent = option.text;
+            li.dataset.value = option.value;
+            if (option.value === currentSelectedProviderValue) {
+                li.classList.add('selected-option');
+            }
+            li.addEventListener('click', () => {
+                if (selectedProviderNameSpan) selectedProviderNameSpan.textContent = option.text;
+                if (currentSelectedProviderValue !== option.value) {
+                    currentSelectedProviderValue = option.value;
+                    toggleApiUrlField(currentSelectedProviderValue);
+                }
+                populateProviderOptions();
+                if (customProviderSelect) customProviderSelect.classList.remove('open');
+            });
+            providerOptionsList.appendChild(li);
+        });
+    }
+
+    if (customProviderSelect) {
+        // Set initial provider (e.g., the first one)
+        if (predefinedProviderOptions.length > 0 && !currentSelectedProviderValue) {
+            currentSelectedProviderValue = predefinedProviderOptions[0].value;
+            if (selectedProviderNameSpan) selectedProviderNameSpan.textContent = predefinedProviderOptions[0].text;
+        }
+        populateProviderOptions(); // Initial population
+        toggleApiUrlField(currentSelectedProviderValue); // Initial call for API URL field based on default provider
+
+        if (selectedProviderDisplay) {
+            selectedProviderDisplay.addEventListener('click', (event) => {
+                event.stopPropagation();
+                if (customModelSelect && customModelSelect.classList.contains('open')) { // Close model dropdown if open
+                    customModelSelect.classList.remove('open');
+                }
+                customProviderSelect.classList.toggle('open');
+                if (customProviderSelect.classList.contains('open')) {
+                    populateProviderOptions();
+                }
+            });
         }
     }
 
-    // Initial check for API URL field visibility
-    toggleApiUrlField();
+    // --- Custom Model Select Dropdown ---
+    const customModelSelect = document.getElementById('custom-model-select');
+    const selectedModelDisplay = customModelSelect ? customModelSelect.querySelector('.selected-value-display') : null;
+    const selectedModelNameSpan = document.getElementById('selected-model-name');
+    const modelOptionsPanel = customModelSelect ? customModelSelect.querySelector('.options-panel') : null;
+    const embeddedModelSearchInput = document.getElementById('embedded-model-search');
+    const modelOptionsList = document.getElementById('model-options-list');
+    const modelEmptyMessage = document.getElementById('model-empty-message');
+    let activeModelOptions = [...predefinedModelOptions];
 
-    // Add event listener for provider change
-    if (providerSelect) {
-        providerSelect.addEventListener('change', toggleApiUrlField);
-    }
-
-    // --- Model Search/Filter ---
-    const modelSearchInput = document.getElementById('model-search-input');
-    const modelSelect = document.getElementById('model-select');
-    let modelOptions = [];
-
-    // Store initial model options
-    if (modelSelect) {
-        Array.from(modelSelect.options).forEach(option => {
-            modelOptions.push({ text: option.text, value: option.value });
-        });
-    }
-
-    // Filter models based on search input
-    if (modelSearchInput && modelSelect) {
-        const originalOptionsParent = modelSelect.parentElement; // To append message
-        let emptyMessageEl = null;
-
-        modelSearchInput.addEventListener('input', (event) => {
-            const searchTerm = event.target.value.toLowerCase();
-            modelSelect.innerHTML = ''; // Clear current options
-
-            if (emptyMessageEl) {
-                emptyMessageEl.remove();
-                emptyMessageEl = null;
-            }
-
-            const filteredOptions = modelOptions.filter(option =>
-                option.text.toLowerCase().includes(searchTerm)
-            );
-
-            if (filteredOptions.length > 0) {
-                modelSelect.style.display = ''; // Show select if results
-                filteredOptions.forEach(option => {
-                    const newOption = document.createElement('option');
-                    newOption.value = option.value;
-                    newOption.textContent = option.text;
-                    modelSelect.appendChild(newOption);
+    function populateModelOptions(optionsToDisplay) {
+        if (!modelOptionsList) return;
+        modelOptionsList.innerHTML = '';
+        if (optionsToDisplay.length === 0) {
+            if (modelEmptyMessage) modelEmptyMessage.style.display = 'block';
+        } else {
+            if (modelEmptyMessage) modelEmptyMessage.style.display = 'none';
+            optionsToDisplay.forEach(option => {
+                const li = document.createElement('li');
+                li.textContent = option.text;
+                li.dataset.value = option.value;
+                if (option.value === currentSelectedModelValue) {
+                    li.classList.add('selected-option');
+                }
+                li.addEventListener('click', () => {
+                    if (selectedModelNameSpan) selectedModelNameSpan.textContent = option.text;
+                    currentSelectedModelValue = option.value;
+                    populateModelOptions(activeModelOptions);
+                    if (customModelSelect) customModelSelect.classList.remove('open');
                 });
-            } else {
-                modelSelect.style.display = 'none'; // Hide select if no results
-                emptyMessageEl = document.createElement('div');
-                emptyMessageEl.id = 'model-select-empty-message';
-                emptyMessageEl.textContent = 'No models found.';
-                originalOptionsParent.appendChild(emptyMessageEl);
-            }
-        });
+                modelOptionsList.appendChild(li);
+            });
+        }
     }
+
+    if (customModelSelect) {
+        populateModelOptions(activeModelOptions);
+        if (selectedModelDisplay) {
+            selectedModelDisplay.addEventListener('click', (event) => {
+                event.stopPropagation();
+                // Close provider dropdown if open
+                if (customProviderSelect && customProviderSelect.classList.contains('open')) {
+                    customProviderSelect.classList.remove('open');
+                }
+                // Toggle model dropdown
+                customModelSelect.classList.toggle('open');
+                if (customModelSelect.classList.contains('open')) {
+                    populateModelOptions(activeModelOptions);
+                    if(embeddedModelSearchInput) embeddedModelSearchInput.focus();
+                }
+            });
+        }
+        if (embeddedModelSearchInput) {
+            embeddedModelSearchInput.addEventListener('input', () => {
+                const searchTerm = embeddedModelSearchInput.value.toLowerCase();
+                activeModelOptions = predefinedModelOptions.filter(option =>
+                    option.text.toLowerCase().includes(searchTerm)
+                );
+                populateModelOptions(activeModelOptions);
+            });
+            embeddedModelSearchInput.addEventListener('click', (event) => event.stopPropagation());
+        }
+    }
+
+    // --- Unified Window Click Listener for Closing Custom Dropdowns & Settings Dialog ---
+    window.addEventListener('click', (event) => {
+        // Close settings dialog on backdrop click
+        if (settingsDialog && event.target === settingsDialog) {
+            console.log('Clicked outside modal content (on backdrop).');
+            settingsDialog.classList.remove('active');
+            console.log('Dialog active class removed due to outside click. Current classes:', settingsDialog.className);
+        }
+
+        // Close custom model select if click is outside
+        if (customModelSelect && !customModelSelect.contains(event.target) && customModelSelect.classList.contains('open')) {
+            customModelSelect.classList.remove('open');
+        }
+
+        // Close custom provider select if click is outside
+        if (customProviderSelect && !customProviderSelect.contains(event.target) && customProviderSelect.classList.contains('open')) {
+            customProviderSelect.classList.remove('open');
+        }
+    });
 
     // --- Auto-adjust textarea height for chat input ---
     const messageInput = document.getElementById('message-input');
     if (messageInput) {
         messageInput.addEventListener('input', function() {
-            this.style.height = 'auto'; // Reset height
-            this.style.height = (this.scrollHeight) + 'px'; // Set to scroll height
-            // Max height to prevent infinite growth
-            if (this.scrollHeight > 200) { // e.g., max height of 200px
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+            if (this.scrollHeight > 200) {
                  this.style.height = '200px';
-                 this.style.overflowY = 'auto'; // Show scrollbar if max height is reached
+                 this.style.overflowY = 'auto';
             } else {
-                 this.style.overflowY = 'hidden'; // Hide scrollbar if not needed
+                 this.style.overflowY = 'hidden';
             }
         });
     }

@@ -244,7 +244,7 @@ main {
 .form-group input[type="text"],
 .form-group input[type="password"],
 .form-group input[type="number"],
-.form-group select {
+.form-group select { /* This will style the old select if it's still in HTML, and new inputs */
     width: 100%;
     padding: 10px; /* Standardized padding */
     border: 1px solid var(--border-color);
@@ -254,10 +254,134 @@ main {
     font-size: 0.95em;
 }
 
+/* Custom Select Dropdown Styling */
+.custom-select-container {
+    position: relative; /* For positioning the options panel */
+    width: 100%;
+    background-color: var(--tertiary-bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    color: var(--text-color);
+    font-size: 0.95em; /* Match other form inputs */
+}
+
+.selected-value-display {
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none; /* Prevent text selection */
+}
+.selected-value-display:focus { /* For the tabindex="0" */
+    outline: 2px solid var(--input-focus-border-color);
+    outline-offset: 1px; /* Closer outline for this element */
+    box-shadow: 0 0 0 3px var(--input-focus-shadow-color);
+}
+
+.selected-value-display .dropdown-arrow {
+    width: 16px;
+    height: 16px;
+    stroke: var(--text-color);
+    transition: transform 0.2s ease;
+}
+.custom-select-container.open .selected-value-display .dropdown-arrow {
+    transform: rotate(180deg);
+}
+
+.options-panel {
+    display: none; /* Hidden by default, shown by JS by adding 'open' class to parent */
+    position: absolute;
+    top: calc(100% + 2px); /* Position below the display area */
+    left: 0;
+    right: 0;
+    background-color: var(--secondary-bg-color); /* Slightly different bg for panel */
+    border: 1px solid var(--border-color);
+    border-top: none; /* Avoid double border with display area */
+    border-radius: 0 0 4px 4px;
+    z-index: 1050; /* Above other content in modal, but below modal itself if needed */
+    max-height: 250px; /* Max height for scrollability */
+    overflow-y: auto;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+.custom-select-container.open .options-panel {
+    display: block;
+}
+
+.embedded-search-input { /* Styles for the search input inside the custom dropdown */
+    width: calc(100% - 20px); /* Full width minus padding */
+    margin: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background-color: var(--tertiary-bg-color); /* Consistent with other inputs */
+    color: var(--text-color);
+    font-size: 0.9em; /* Slightly smaller for embedded search */
+}
+.embedded-search-input:focus {
+    border-color: var(--input-focus-border-color);
+    /* Global focus style will apply for outline/box-shadow */
+}
+
+.options-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.options-list li {
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    font-size: 0.9em;
+    border-bottom: 1px solid var(--border-color); /* Separator for items */
+}
+.options-list li:last-child {
+    border-bottom: none;
+}
+
+.options-list li:hover,
+.options-list li.selected-option { /* Style for the actual selected item in the list */
+    background-color: var(--primary-accent-color);
+    color: var(--button-text-color); /* Or a specific selected text color */
+}
+.options-list li.selected-option {
+    font-weight: bold;
+}
+
+.empty-message { /* For "No models found" inside custom select */
+    padding: 10px;
+    text-align: center;
+    color: var(--text-muted-color);
+    font-size: 0.9em;
+}
+
+/* Scrollbar for options panel */
+.options-panel::-webkit-scrollbar {
+    width: 8px;
+}
+.options-panel::-webkit-scrollbar-track {
+    background: var(--tertiary-bg-color); /* Or var(--secondary-bg-color) if panel is secondary */
+    border-radius: 0 4px 4px 0; /* Match panel border radius */
+}
+.options-panel::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb-color);
+    border-radius: 4px;
+}
+.options-panel::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover-color);
+}
+.options-panel { /* Firefox scrollbar styling */
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb-color) var(--tertiary-bg-color); /* Adjust track color if needed */
+}
+
+
+/* Old select, if still somehow present or for other selects */
 .form-group select[multiple] {
     min-height: 100px;
 }
-#model-select { /* Font size for options in model select */
+#model-select { /* Style for the OLD select if it were present */
     font-size: 0.9em;
 }
 #model-select::-webkit-scrollbar {
@@ -274,13 +398,13 @@ main {
 #model-select::-webkit-scrollbar-thumb:hover {
     background: var(--scrollbar-thumb-hover-color);
 }
-#model-select { /* Firefox scrollbar styling */
+#model-select { /* Firefox scrollbar styling for old select */
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb-color) var(--tertiary-bg-color);
 }
 
 
-.dropdown-search-container input[type="text"] { /* Search within dropdown */
+.dropdown-search-container input[type="text"] { /* Style for OLD search input if present */
     margin-bottom: 8px;
     padding: 8px 10px;
     font-size: 0.9em;
@@ -461,7 +585,7 @@ textarea:focus {
     box-shadow: 0 0 0 3px var(--input-focus-shadow-color);
 }
 
-#model-select-empty-message {
+#model-select-empty-message { /* Style for the OLD empty message div if it was outside */
     padding: 10px;
     text-align: center;
     color: var(--text-muted-color);

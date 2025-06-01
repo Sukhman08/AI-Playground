@@ -5,147 +5,177 @@
     box-sizing: border-box;
 }
 
+:root {
+    --bg-color: #121212;
+    --text-color: #e0e0e0;
+    --header-bg-color: #1e1e1e;
+    --footer-bg-color: #1e1e1e;
+    --border-color: #333;
+    --primary-accent-color: #007bff;
+    --primary-accent-hover-color: #0056b3;
+    --secondary-bg-color: #1e1e1e; /* For elements like chat container, modal content */
+    --tertiary-bg-color: #2c2c2c; /* For elements like message display, input fields */
+    --text-muted-color: #aaa;
+    --text-inverted-color: #121212; /* Text color on primary accent backgrounds */
+    --button-text-color: #ffffff;
+
+    --user-message-bg: #007bff;
+    --user-message-text: #ffffff;
+    --ai-message-bg: #3a3a3a;
+    --ai-message-text: #e0e0e0;
+    --system-message-text: #aaa;
+    --scrollbar-track-color: #2c2c2c;
+    --scrollbar-thumb-color: #555;
+    --scrollbar-thumb-hover-color: #777;
+    --input-focus-border-color: #007bff;
+    --input-focus-shadow-color: rgba(0,123,255,.25);
+    --tab-active-color: #007bff;
+    --tab-inactive-color: #aaa;
+    --label-color: #c0c0c0;
+}
+
+body.light-mode {
+    --bg-color: #f4f6f8;
+    --text-color: #212529;
+    --header-bg-color: #ffffff;
+    --footer-bg-color: #ffffff;
+    --border-color: #dee2e6;
+    --secondary-bg-color: #ffffff;
+    --tertiary-bg-color: #e9ecef;
+    --text-muted-color: #6c757d;
+    --user-message-bg: #007bff;
+    --user-message-text: #ffffff;
+    --ai-message-bg: #e9ecef;
+    --ai-message-text: #212529;
+    --system-message-text: #6c757d;
+    --scrollbar-track-color: #e9ecef;
+    --scrollbar-thumb-color: #adb5bd;
+    --scrollbar-thumb-hover-color: #9fa6ae;
+    --tab-inactive-color: #6c757d;
+    --label-color: #495057;
+}
+
 body {
-    font-family: 'Roboto', sans-serif; /* Using Roboto, a common modern font */
-    background-color: #121212; /* Dark background */
-    color: #e0e0e0; /* Light text color */
+    font-family: 'Roboto', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
     line-height: 1.6;
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .container {
     width: 90%;
     max-width: 1200px;
     margin: 0 auto;
-    padding: 20px 0;
+    padding: 20px 0; /* Consistent padding */
 }
 
 header {
-    background-color: #1e1e1e; /* Slightly lighter dark shade for header */
-    padding: 15px 0;
-    border-bottom: 1px solid #333;
+    background-color: var(--header-bg-color);
+    /* padding: 15px 0; Already handled by .container inside header */
+    border-bottom: 1px solid var(--border-color);
 }
 
 header .container {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    padding: 15px 0; /* Consistent padding for header container */
 }
 
 header h1 {
-    color: #ffffff;
-    font-size: 1.8em;
+    color: var(--text-color);
+    font-size: 1.6em; /* Slightly adjust if needed */
+    margin: 0; /* Ensure no extra margin */
 }
 
-/* Placeholder styling for settings button */
-#settings-icon-placeholder button {
-    background-color: #007bff;
-    color: white;
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px; /* Slightly reduce gap */
+}
+
+#theme-toggle-button, #settings-button {
+    background-color: transparent;
+    color: var(--text-color);
     border: none;
-    padding: 10px 15px;
-    border-radius: 5px;
+    padding: 8px;
+    border-radius: 50%;
     cursor: pointer;
-    font-size: 1em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-#settings-icon-placeholder button:hover {
-    background-color: #0056b3;
+#theme-toggle-button:hover, #settings-button:hover {
+    background-color: var(--tertiary-bg-color);
+}
+
+#theme-toggle-button svg, #settings-button svg {
+    width: 22px;
+    height: 22px;
+    stroke: var(--text-color);
 }
 
 main {
-    flex-grow: 1; /* Ensures main content takes available space */
-    padding: 20px 0;
-}
-
-/* Placeholder styling for chat interface elements */
-#chat-interface-placeholder {
-    background-color: #1e1e1e;
-    padding: 20px;
-    border-radius: 8px;
-}
-
-#message-display-area {
-    height: 300px; /* Example height */
-    border: 1px solid #333;
-    margin-bottom: 15px;
-    padding: 10px;
-    overflow-y: auto;
-    background-color: #2c2c2c;
-    border-radius: 4px;
-}
-
-#user-input-area {
-    display: flex;
-    gap: 10px;
-}
-
-#user-input-area input[type="text"] {
     flex-grow: 1;
-    padding: 10px;
-    border: 1px solid #333;
-    border-radius: 4px;
-    background-color: #2c2c2c;
-    color: #e0e0e0;
-    font-size: 1em;
-}
-
-#user-input-area button {
-    background-color: #007bff;
-    color: white;
-    border: none;
-    padding: 10px 15px;
-    border-radius: 5px;
-    cursor: pointer;
-    font-size: 1em;
-}
-
-#user-input-area button:hover {
-    background-color: #0056b3;
+    padding: 20px 0; /* Consistent with .container vertical padding */
 }
 
 footer {
-    background-color: #1e1e1e;
+    background-color: var(--footer-bg-color);
     text-align: center;
+    /* padding: 15px 0; Already handled by .container inside footer */
+    border-top: 1px solid var(--border-color);
+    margin-top: auto;
+}
+footer .container { /* Ensure footer container also has consistent padding */
     padding: 15px 0;
-    border-top: 1px solid #333;
-    margin-top: auto; /* Pushes footer to the bottom */
 }
 
 footer p {
     font-size: 0.9em;
+    color: var(--text-color);
 }
 
 /* Settings Dialog (Modal) */
 .modal {
-    display: none; /* Hidden by default, shown by JavaScript */
     position: fixed;
-    z-index: 1000; /* Sit on top */
+    z-index: 1000;
     left: 0;
     top: 0;
     width: 100%;
     height: 100%;
-    overflow: auto; /* Enable scroll if needed */
-    background-color: rgba(0,0,0,0.6); /* Black w/ opacity */
-    padding-top: 60px; /* Location of the box */
+    overflow: auto;
+    background-color: rgba(0,0,0,0.6);
+    padding-top: 60px;
+    transition: opacity 0.25s ease-in-out, visibility 0.25s ease-in-out;
+    opacity: 0;
+    visibility: hidden;
+}
+.modal.active {
+    opacity: 1;
+    visibility: visible;
 }
 
 .modal-content {
-    background-color: #1e1e1e;
-    margin: 5% auto; /* 5% from the top and centered */
-    padding: 25px;
-    border: 1px solid #444;
+    background-color: var(--secondary-bg-color);
+    margin: 5% auto;
+    padding: 20px 25px; /* Standardized padding */
+    border: 1px solid var(--border-color);
     width: 80%;
-    max-width: 600px; /* Max width */
+    max-width: 600px;
     border-radius: 8px;
     box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-    animation: fadeInModal 0.3s ease-out;
+    transform: translateY(-20px);
+    transition: transform 0.3s ease-out;
 }
-
-@keyframes fadeInModal {
-    from { opacity: 0; transform: translateY(-20px); }
-    to { opacity: 1; transform: translateY(0); }
+.modal.active .modal-content {
+    transform: translateY(0);
 }
 
 .modal-header {
@@ -153,17 +183,17 @@ footer p {
     justify-content: space-between;
     align-items: center;
     padding-bottom: 15px;
-    border-bottom: 1px solid #333;
+    border-bottom: 1px solid var(--border-color);
     margin-bottom: 20px;
 }
 
 .modal-header h2 {
-    color: #ffffff;
+    color: var(--text-color);
     font-size: 1.5em;
 }
 
 .close-button {
-    color: #aaa;
+    color: var(--text-muted-color);
     float: right;
     font-size: 28px;
     font-weight: bold;
@@ -172,7 +202,7 @@ footer p {
 
 .close-button:hover,
 .close-button:focus {
-    color: #e0e0e0;
+    color: var(--text-color);
     text-decoration: none;
 }
 
@@ -180,41 +210,38 @@ footer p {
 .tabs {
     display: flex;
     margin-bottom: 20px;
-    border-bottom: 1px solid #333;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .tab-link {
     background-color: transparent;
     border: none;
-    color: #aaa;
-    padding: 10px 20px;
+    color: var(--tab-inactive-color);
+    padding: 10px 15px; /* Adjust padding for tabs */
     cursor: pointer;
-    font-size: 1em;
+    font-size: 0.95em;
     transition: color 0.3s, border-bottom 0.3s;
     border-bottom: 3px solid transparent;
 }
 
 .tab-link.active {
-    color: #007bff; /* Active tab color */
-    border-bottom: 3px solid #007bff;
+    color: var(--tab-active-color);
+    border-bottom: 3px solid var(--tab-active-color);
 }
 
 .tab-link:hover {
-    color: #e0e0e0;
+    color: var(--text-color);
 }
 
 .tab-content {
-    display: none; /* Hidden by default, shown by JavaScript */
-    animation: fadeInTab 0.4s ease-in-out;
+    opacity: 0;
+    transition: opacity 0.3s ease-in-out;
+    display: none;
 }
 
 .tab-content.active {
+    opacity: 1;
     display: block;
-}
-
-@keyframes fadeInTab {
-    from { opacity: 0; }
-    to { opacity: 1; }
 }
 
 /* Form Group Styling within Modal */
@@ -224,9 +251,10 @@ footer p {
 
 .form-group label {
     display: block;
-    margin-bottom: 8px;
-    color: #c0c0c0;
+    margin-bottom: 6px; /* Adjusted margin */
+    color: var(--label-color);
     font-weight: bold;
+    font-size: 0.95em; /* Slightly adjust if needed */
 }
 
 .form-group input[type="text"],
@@ -234,33 +262,46 @@ footer p {
 .form-group input[type="number"],
 .form-group select {
     width: 100%;
-    padding: 12px;
-    border: 1px solid #333;
+    padding: 10px; /* Standardized padding */
+    border: 1px solid var(--border-color);
     border-radius: 4px;
-    background-color: #2c2c2c;
-    color: #e0e0e0;
-    font-size: 1em;
-}
-
-.form-group input[type="text"]:focus,
-.form-group input[type="password"]:focus,
-.form-group input[type="number"]:focus,
-.form-group select:focus {
-    outline: none;
-    border-color: #007bff;
-    box-shadow: 0 0 0 2px rgba(0,123,255,.25);
+    background-color: var(--tertiary-bg-color);
+    color: var(--text-color);
+    font-size: 0.95em;
 }
 
 .form-group select[multiple] {
-    min-height: 100px; /* Make multi-select taller */
+    min-height: 100px;
+}
+#model-select { /* Font size for options in model select */
+    font-size: 0.9em;
+}
+#model-select::-webkit-scrollbar {
+    width: 8px;
+}
+#model-select::-webkit-scrollbar-track {
+    background: var(--tertiary-bg-color);
+    border-radius: 4px;
+}
+#model-select::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb-color);
+    border-radius: 4px;
+}
+#model-select::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover-color);
+}
+#model-select { /* Firefox scrollbar styling */
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb-color) var(--tertiary-bg-color);
 }
 
-/* Styling for dropdown search container */
-.dropdown-search-container input[type="text"] {
-    margin-bottom: 8px; /* Space between search and select */
+
+.dropdown-search-container input[type="text"] { /* Search within dropdown */
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    font-size: 0.9em;
 }
 
-/* Inline label for checkboxes */
 .form-group input[type="checkbox"] {
     margin-right: 5px;
     vertical-align: middle;
@@ -268,18 +309,18 @@ footer p {
 .form-group .inline-label {
     display: inline;
     font-weight: normal;
-    color: #c0c0c0;
+    color: var(--label-color);
 }
 
 /* Chat Interface Styling */
 #chat-container {
-    background-color: #1e1e1e;
+    background-color: var(--secondary-bg-color);
     padding: 20px;
     border-radius: 8px;
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 200px); /* Example height, adjust as needed based on header/footer */
-    max-height: 700px; /* Max height for chat container */
+    height: calc(100vh - 220px);
+    max-height: 700px;
 }
 
 #message-display-area {
@@ -287,56 +328,57 @@ footer p {
     overflow-y: auto;
     margin-bottom: 15px;
     padding: 15px;
-    background-color: #2c2c2c;
+    background-color: var(--tertiary-bg-color);
     border-radius: 6px;
-    border: 1px solid #333;
+    border: 1px solid var(--border-color);
 }
 
+/* Chat Message Bubbles Refinement */
 .message {
-    padding: 10px 15px;
-    margin-bottom: 12px;
-    border-radius: 18px; /* Rounded bubbles */
-    max-width: 75%;
+    padding: 12px 18px;
+    margin-bottom: 10px;
+    border-radius: 20px;
+    max-width: 78%;
     line-height: 1.5;
-    position: relative; /* For timestamp positioning */
+    position: relative;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
 }
 
-.message p {
-    margin: 0 0 5px 0; /* Space for timestamp */
-}
-
+/* Timestamp refinement */
 .message .timestamp {
-    font-size: 0.75em;
-    color: #888;
-    display: block; /* Or inline-block and adjust alignment */
-    text-align: right; /* Position timestamp to the right */
+    font-size: 0.7em;
+    color: var(--text-muted-color);
+    display: block;
+    text-align: right;
+    margin-top: 4px;
 }
 
 .user-message {
-    background-color: #007bff;
-    color: white;
-    margin-left: auto; /* Align to the right */
-    border-bottom-right-radius: 5px; /* Different rounding for user */
+    background-color: var(--user-message-bg);
+    color: var(--user-message-text);
+    margin-left: auto;
+    border-bottom-right-radius: 8px;
 }
-
 .user-message .timestamp {
-    color: #e0e0e0; /* Lighter timestamp for user messages */
+    color: var(--user-message-text);
+    opacity: 0.8;
 }
 
 .ai-message {
-    background-color: #3a3a3a; /* Darker gray for AI messages */
-    color: #e0e0e0;
-    margin-right: auto; /* Align to the left */
-    border-bottom-left-radius: 5px; /* Different rounding for AI */
+    background-color: var(--ai-message-bg);
+    color: var(--ai-message-text);
+    margin-right: auto;
+    border-bottom-left-radius: 8px;
 }
-
 .ai-message .timestamp {
-    color: #aaa;
+    color: var(--text-muted-color);
+    opacity: 0.8;
 }
 
 .system-message {
     font-style: italic;
-    color: #aaa;
+    color: var(--system-message-text);
     text-align: center;
     font-size: 0.9em;
     background-color: transparent;
@@ -347,60 +389,141 @@ footer p {
     margin: 0;
 }
 
-
 #user-input-area {
     display: flex;
     gap: 10px;
-    border-top: 1px solid #333;
+    border-top: 1px solid var(--border-color);
     padding-top: 15px;
 }
 
 #message-input {
     flex-grow: 1;
     padding: 12px;
-    border: 1px solid #333;
-    border-radius: 20px; /* Rounded input field */
-    background-color: #2c2c2c;
-    color: #e0e0e0;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background-color: var(--tertiary-bg-color);
+    color: var(--text-color);
     font-size: 1em;
-    resize: none; /* Prevent manual resizing, but allow height adjustment via rows or JS */
-    height: 45px; /* Initial height for one line */
-    overflow-y: hidden; /* Hide scrollbar initially, manage with JS if auto-grow */
+    resize: none;
+    min-height: 45px; /* Ensure it doesn't get too small */
+    height: 45px; /* Default height */
+    overflow-y: hidden;
 }
 
+/* Send Button Styling (Update) */
 #send-button {
-    background-color: #007bff;
-    color: white;
+    background-color: var(--primary-accent-color);
+    color: var(--button-text-color);
     border: none;
-    padding: 0 20px; /* Padding for a nice shape */
-    border-radius: 20px; /* Rounded button */
+    padding: 0;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
     cursor: pointer;
-    font-size: 1em;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background-color 0.3s;
+    transition: background-color 0.3s ease;
 }
-
 #send-button:hover {
-    background-color: #0056b3;
+    background-color: var(--primary-accent-hover-color);
+}
+#send-button svg {
+    width: 22px;
+    height: 22px;
+    stroke: var(--button-text-color);
 }
 
-/* Scrollbar Styling (Optional, but nice for modern look) */
+/* Scrollbar Styling */
 #message-display-area::-webkit-scrollbar {
     width: 8px;
 }
-
 #message-display-area::-webkit-scrollbar-track {
-    background: #2c2c2c;
+    background: var(--scrollbar-track-color);
     border-radius: 4px;
 }
-
 #message-display-area::-webkit-scrollbar-thumb {
-    background: #555;
+    background: var(--scrollbar-thumb-color);
     border-radius: 4px;
 }
-
 #message-display-area::-webkit-scrollbar-thumb:hover {
-    background: #777;
+    background: var(--scrollbar-thumb-hover-color);
+}
+
+/* Improved Focus States globally */
+button:focus,
+input:focus,
+select:focus,
+textarea:focus {
+    outline: 2px solid var(--input-focus-border-color);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px var(--input-focus-shadow-color);
+}
+
+.form-group input[type="text"]:focus,
+.form-group input[type="password"]:focus,
+.form-group input[type="number"]:focus,
+.form-group select:focus {
+    /* This rule is more specific than the global input:focus, so it takes precedence. */
+    /* outline: none; */ /* Removing this to allow global outline to show */
+    border-color: var(--input-focus-border-color); /* Keep this for border color change */
+    /* box-shadow: 0 0 0 2px var(--input-focus-shadow-color); */ /* Global shadow is similar, this is slightly smaller */
+}
+
+
+#theme-toggle-button:focus,
+#settings-button:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--input-focus-shadow-color);
+}
+
+#model-select-empty-message {
+    padding: 10px;
+    text-align: center;
+    color: var(--text-muted-color);
+}
+
+/* Responsive Adjustments */
+@media (max-width: 600px) { /* Modal adjustments for smaller screens */
+    .modal-content {
+        width: 90%;
+        margin: 10% auto;
+        padding: 15px 20px;
+    }
+}
+
+@media (max-width: 480px) { /* Header and chat input adjustments for very small screens */
+    header .container {
+        padding: 10px 0; /* Reduced padding */
+    }
+    header h1 {
+        font-size: 1.4em;
+    }
+    .header-actions {
+        gap: 8px; /* Further reduce gap */
+    }
+    #theme-toggle-button svg, #settings-button svg {
+        width: 20px;
+        height: 20px;
+    }
+    #theme-toggle-button, #settings-button {
+        padding: 6px;
+    }
+
+    #message-input {
+        font-size: 0.95em; /* Slightly smaller font on small screens */
+    }
+    #send-button {
+        width: 40px;
+        height: 40px;
+    }
+    #send-button svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .tab-link { /* Tabs on smaller screens */
+        padding: 8px 10px;
+        font-size: 0.9em;
+    }
 }

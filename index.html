@@ -114,37 +114,62 @@
                 </div>
 
                 <div id="api-params-tab" class="tab-content">
-                    <div class="form-group">
+                    <div class="form-group parameter-control"> <!-- Added .parameter-control -->
                         <label for="temperature">Temperature:</label>
-                        <input type="number" id="temperature" name="temperature" min="0" max="2" step="0.1" value="0.7">
-                        <input type="checkbox" id="enable-temperature" checked> <label for="enable-temperature" class="inline-label">Enable</label>
+                        <div class="input-area"> <!-- New div to group input and toggle -->
+                            <input type="number" id="temperature" name="temperature" min="0" max="2" step="0.1" value="0.7">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="enable-temperature" data-controls-input="temperature" checked> <!-- Underlying checkbox, added data-controls-input -->
+                                <span class="slider"></span>
+                            </label>
+                        </div>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group parameter-control">
                         <label for="max-tokens">Max Tokens:</label>
-                        <input type="number" id="max-tokens" name="max-tokens" min="1" step="1" value="1024">
-                        <input type="checkbox" id="enable-max-tokens" checked> <label for="enable-max-tokens" class="inline-label">Enable</label>
+                        <div class="input-area">
+                            <input type="number" id="max-tokens" name="max-tokens" min="1" step="1" value="1024">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="enable-max-tokens" data-controls-input="max-tokens" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group parameter-control">
                         <label for="top-p">Top P:</label>
-                        <input type="number" id="top-p" name="top-p" min="0" max="1" step="0.01" value="1.0">
-                        <input type="checkbox" id="enable-top-p"> <label for="enable-top-p" class="inline-label">Enable</label>
+                        <div class="input-area">
+                            <input type="number" id="top-p" name="top-p" min="0" max="1" step="0.01" value="1.0">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="enable-top-p" data-controls-input="top-p"> <!-- Default unchecked based on previous -->
+                                <span class="slider"></span>
+                            </label>
+                        </div>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group parameter-control">
                         <label for="frequency-penalty">Frequency Penalty:</label>
-                        <input type="number" id="frequency-penalty" name="frequency-penalty" min="0" max="2" step="0.1" value="0.0">
-                        <input type="checkbox" id="enable-frequency-penalty"> <label for="enable-frequency-penalty" class="inline-label">Enable</label>
+                        <div class="input-area">
+                            <input type="number" id="frequency-penalty" name="frequency-penalty" min="0" max="2" step="0.1" value="0.0">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="enable-frequency-penalty" data-controls-input="frequency-penalty">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group parameter-control">
                         <label for="presence-penalty">Presence Penalty:</label>
-                        <input type="number" id="presence-penalty" name="presence-penalty" min="0" max="2" step="0.1" value="0.0">
-                        <input type="checkbox" id="enable-presence-penalty"> <label for="enable-presence-penalty" class="inline-label">Enable</label>
+                        <div class="input-area">
+                            <input type="number" id="presence-penalty" name="presence-penalty" min="0" max="2" step="0.1" value="0.0">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="enable-presence-penalty" data-controls-input="presence-penalty">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
                     </div>
 
-                    <p><i>More parameters can be added here...</i></p>
+                    <p><i>More parameters can be added here...</i></p> <!-- This can remain or be removed -->
                 </div>
             </div>
         </div>

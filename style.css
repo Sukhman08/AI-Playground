@@ -28,7 +28,7 @@
     --scrollbar-thumb-color: #555;
     --scrollbar-thumb-hover-color: #777;
     --input-focus-border-color: #007bff;
-    --input-focus-shadow-color: rgba(0,123,255,.25);
+    --input-focus-shadow-color: rgba(0,123,255,.25); /* Standard shadow for focus */
     --tab-active-color: #007bff;
     --tab-inactive-color: #aaa;
     --label-color: #c0c0c0;
@@ -70,12 +70,11 @@ body {
     width: 90%;
     max-width: 1200px;
     margin: 0 auto;
-    padding: 20px 0; /* Consistent padding */
+    padding: 20px 0;
 }
 
 header {
     background-color: var(--header-bg-color);
-    /* padding: 15px 0; Already handled by .container inside header */
     border-bottom: 1px solid var(--border-color);
 }
 
@@ -83,19 +82,19 @@ header .container {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 15px 0; /* Consistent padding for header container */
+    padding: 15px 0;
 }
 
 header h1 {
     color: var(--text-color);
-    font-size: 1.6em; /* Slightly adjust if needed */
-    margin: 0; /* Ensure no extra margin */
+    font-size: 1.6em;
+    margin: 0;
 }
 
 .header-actions {
     display: flex;
     align-items: center;
-    gap: 10px; /* Slightly reduce gap */
+    gap: 10px;
 }
 
 #theme-toggle-button, #settings-button {
@@ -108,7 +107,7 @@ header h1 {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background-color 0.3s ease, color 0.3s ease;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.1s ease-out; /* Ensured transform */
 }
 
 #theme-toggle-button:hover, #settings-button:hover {
@@ -123,7 +122,7 @@ header h1 {
 
 main {
     flex-grow: 1;
-    padding: 20px 0; /* Consistent with .container vertical padding */
+    padding: 20px 0;
 }
 
 /* Settings Dialog (Modal) */
@@ -149,14 +148,14 @@ main {
 .modal-content {
     background-color: var(--secondary-bg-color);
     margin: 5% auto;
-    padding: 20px 25px; /* Standardized padding */
+    padding: 20px 25px;
     border: 1px solid var(--border-color);
     width: 80%;
     max-width: 600px;
     border-radius: 8px;
     box-shadow: 0 5px 15px rgba(0,0,0,0.3);
     transform: translateY(-20px);
-    transition: transform 0.3s ease-out;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .modal.active .modal-content {
     transform: translateY(0);
@@ -182,6 +181,7 @@ main {
     font-size: 28px;
     font-weight: bold;
     cursor: pointer;
+    transition: color 0.2s ease, transform 0.1s ease-out; /* Ensured transform */
 }
 
 .close-button:hover,
@@ -201,10 +201,10 @@ main {
     background-color: transparent;
     border: none;
     color: var(--tab-inactive-color);
-    padding: 10px 15px; /* Adjust padding for tabs */
+    padding: 10px 15px;
     cursor: pointer;
     font-size: 0.95em;
-    transition: color 0.3s, border-bottom 0.3s;
+    transition: color 0.2s ease, border-bottom 0.2s ease, transform 0.1s ease-out; /* Ensured transform */
     border-bottom: 3px solid transparent;
 }
 
@@ -235,34 +235,119 @@ main {
 
 .form-group label {
     display: block;
-    margin-bottom: 6px; /* Adjusted margin */
+    margin-bottom: 6px;
     color: var(--label-color);
     font-weight: bold;
-    font-size: 0.95em; /* Slightly adjust if needed */
+    font-size: 0.95em;
 }
 
 .form-group input[type="text"],
 .form-group input[type="password"],
 .form-group input[type="number"],
-.form-group select { /* This will style the old select if it's still in HTML, and new inputs */
+.form-group select {
     width: 100%;
-    padding: 10px; /* Standardized padding */
+    padding: 10px;
     border: 1px solid var(--border-color);
     border-radius: 4px;
     background-color: var(--tertiary-bg-color);
     color: var(--text-color);
     font-size: 0.95em;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* API Parameters Tab Layout Refinements */
+#api-params-tab .parameter-control {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--border-color);
+}
+#api-params-tab .parameter-control:last-of-type {
+    border-bottom: none;
+}
+#api-params-tab > p:last-child {
+    margin-top: 10px;
+    border-bottom: none;
+}
+#api-params-tab .parameter-control.is-last-visible-param {
+    border-bottom: none;
+}
+
+#api-params-tab .parameter-control > label {
+    flex-basis: 40%;
+    margin-bottom: 0;
+}
+
+#api-params-tab .input-area {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    flex-basis: 55%;
+    justify-content: flex-end;
+}
+
+#api-params-tab .input-area input[type="number"] {
+    flex-grow: 1;
+    max-width: 120px;
+}
+
+/* Toggle Switch Styles */
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 28px;
+    background-color: var(--tertiary-bg-color);
+    border-radius: 28px;
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: background-color 0.2s ease-in-out, transform 0.1s ease-out; /* Ensured transform */
+    flex-shrink: 0;
+}
+
+.toggle-switch input[type="checkbox"] {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.toggle-switch .slider {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    width: 20px;
+    height: 20px;
+    background-color: var(--text-muted-color);
+    border-radius: 50%;
+    transition: transform 0.2s ease-in-out, background-color 0.2s ease-in-out;
+}
+
+.toggle-switch input[type="checkbox"]:checked + .slider {
+    transform: translateX(21px);
+    background-color: var(--primary-accent-color);
+}
+
+.toggle-switch:focus-within {
+    box-shadow: 0 0 0 3px var(--input-focus-shadow-color);
+}
+
+#api-params-tab .input-area input[type="number"]:disabled {
+    background-color: var(--tertiary-bg-color);
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 /* Custom Select Dropdown Styling */
 .custom-select-container {
-    position: relative; /* For positioning the options panel */
+    position: relative;
     width: 100%;
     background-color: var(--tertiary-bg-color);
     border: 1px solid var(--border-color);
     border-radius: 4px;
     color: var(--text-color);
-    font-size: 0.95em; /* Match other form inputs */
+    font-size: 0.95em;
 }
 
 .selected-value-display {
@@ -271,13 +356,13 @@ main {
     justify-content: space-between;
     align-items: center;
     cursor: pointer;
-    user-select: none; /* Prevent text selection */
+    user-select: none;
+    transition: background-color 0.2s ease, transform 0.1s ease-out; /* Ensured transform */
 }
-.selected-value-display:focus { /* For the tabindex="0" */
-    outline: 2px solid var(--input-focus-border-color);
-    outline-offset: 1px; /* Closer outline for this element */
-    box-shadow: 0 0 0 3px var(--input-focus-shadow-color);
+.selected-value-display:hover {
+    background-color: var(--secondary-bg-color); /* Subtle hover for display area */
 }
+
 
 .selected-value-display .dropdown-arrow {
     width: 16px;
@@ -290,348 +375,135 @@ main {
 }
 
 .options-panel {
-    display: none; /* Hidden by default, shown by JS by adding 'open' class to parent */
     position: absolute;
-    top: calc(100% + 2px); /* Position below the display area */
+    top: calc(100% + 2px);
     left: 0;
     right: 0;
-    background-color: var(--secondary-bg-color); /* Slightly different bg for panel */
+    background-color: var(--secondary-bg-color);
     border: 1px solid var(--border-color);
-    border-top: none; /* Avoid double border with display area */
+    border-top: none;
     border-radius: 0 0 4px 4px;
-    z-index: 1050; /* Above other content in modal, but below modal itself if needed */
-    max-height: 250px; /* Max height for scrollability */
+    z-index: 1050;
+    max-height: 250px;
     overflow-y: auto;
     box-shadow: 0 4px 8px rgba(0,0,0,0.15);
-}
-.custom-select-container.open .options-panel {
-    display: block;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px) scaleY(0.95);
+    transform-origin: top center;
+    transition: opacity 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+                transform 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+                visibility 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.embedded-search-input { /* Styles for the search input inside the custom dropdown */
-    width: calc(100% - 20px); /* Full width minus padding */
+.custom-select-container.open .options-panel {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scaleY(1);
+}
+
+.embedded-search-input {
+    width: calc(100% - 20px);
     margin: 10px;
     padding: 8px 10px;
     border: 1px solid var(--border-color);
     border-radius: 4px;
-    background-color: var(--tertiary-bg-color); /* Consistent with other inputs */
+    background-color: var(--tertiary-bg-color);
     color: var(--text-color);
-    font-size: 0.9em; /* Slightly smaller for embedded search */
-}
-.embedded-search-input:focus {
-    border-color: var(--input-focus-border-color);
-    /* Global focus style will apply for outline/box-shadow */
-}
-
-.options-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.options-list li {
-    padding: 10px 12px;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-    font-size: 0.9em;
-    border-bottom: 1px solid var(--border-color); /* Separator for items */
-}
-.options-list li:last-child {
-    border-bottom: none;
-}
-
-.options-list li:hover,
-.options-list li.selected-option { /* Style for the actual selected item in the list */
-    background-color: var(--primary-accent-color);
-    color: var(--button-text-color); /* Or a specific selected text color */
-}
-.options-list li.selected-option {
-    font-weight: bold;
-}
-
-.empty-message { /* For "No models found" inside custom select */
-    padding: 10px;
-    text-align: center;
-    color: var(--text-muted-color);
     font-size: 0.9em;
 }
 
-/* Scrollbar for options panel */
-.options-panel::-webkit-scrollbar {
-    width: 8px;
-}
-.options-panel::-webkit-scrollbar-track {
-    background: var(--tertiary-bg-color); /* Or var(--secondary-bg-color) if panel is secondary */
-    border-radius: 0 4px 4px 0; /* Match panel border radius */
-}
-.options-panel::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb-color);
-    border-radius: 4px;
-}
-.options-panel::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover-color);
-}
-.options-panel { /* Firefox scrollbar styling */
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb-color) var(--tertiary-bg-color); /* Adjust track color if needed */
-}
-
-
-/* Old select, if still somehow present or for other selects */
-.form-group select[multiple] {
-    min-height: 100px;
-}
-#model-select { /* Style for the OLD select if it were present */
-    font-size: 0.9em;
-}
-#model-select::-webkit-scrollbar {
-    width: 8px;
-}
-#model-select::-webkit-scrollbar-track {
-    background: var(--tertiary-bg-color);
-    border-radius: 4px;
-}
-#model-select::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb-color);
-    border-radius: 4px;
-}
-#model-select::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover-color);
-}
-#model-select { /* Firefox scrollbar styling for old select */
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb-color) var(--tertiary-bg-color);
-}
-
-
-.dropdown-search-container input[type="text"] { /* Style for OLD search input if present */
-    margin-bottom: 8px;
-    padding: 8px 10px;
-    font-size: 0.9em;
-}
-
-.form-group input[type="checkbox"] {
-    margin-right: 5px;
-    vertical-align: middle;
-}
-.form-group .inline-label {
-    display: inline;
-    font-weight: normal;
-    color: var(--label-color);
-}
+.options-list { list-style: none; padding: 0; margin: 0; }
+.options-list li { padding: 10px 12px; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, transform 0.05s ease-out; font-size: 0.9em; border-bottom: 1px solid var(--border-color); } /* Added transform */
+.options-list li:active { transform: scale(0.98); } /* Press effect for li */
+.options-list li:last-child { border-bottom: none; }
+.options-list li:hover, .options-list li.selected-option { background-color: var(--primary-accent-color); color: var(--button-text-color); }
+.options-list li.selected-option { font-weight: bold; }
+.empty-message { padding: 10px; text-align: center; color: var(--text-muted-color); font-size: 0.9em; }
+.options-panel::-webkit-scrollbar { width: 8px; }
+.options-panel::-webkit-scrollbar-track { background: var(--tertiary-bg-color); border-radius: 0 4px 4px 0; }
+.options-panel::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb-color); border-radius: 4px; }
+.options-panel::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover-color); }
+.options-panel { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb-color) var(--tertiary-bg-color); }
+.form-group select[multiple] { min-height: 100px; }
+#model-select { font-size: 0.9em;  }
+#model-select::-webkit-scrollbar { width: 8px; }
+#model-select::-webkit-scrollbar-track { background: var(--tertiary-bg-color); border-radius: 4px; }
+#model-select::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb-color); border-radius: 4px; }
+#model-select::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover-color); }
+#model-select { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb-color) var(--tertiary-bg-color); }
+.dropdown-search-container input[type="text"] { margin-bottom: 8px; padding: 8px 10px; font-size: 0.9em; }
+.form-group input[type="checkbox"] { margin-right: 5px; vertical-align: middle; }
+.form-group .inline-label { display: inline; font-weight: normal; color: var(--label-color); }
 
 /* Chat Interface Styling */
-#chat-container {
-    background-color: var(--secondary-bg-color);
-    padding: 20px;
-    border-radius: 8px;
-    display: flex;
-    flex-direction: column;
-    height: calc(100vh - 220px);
-    max-height: 700px;
-}
+#chat-container { background-color: var(--secondary-bg-color); padding: 20px; border-radius: 8px; display: flex; flex-direction: column; height: calc(100vh - 220px); max-height: 700px; }
+#message-display-area { flex-grow: 1; overflow-y: auto; margin-bottom: 15px; padding: 15px; background-color: var(--tertiary-bg-color); border-radius: 6px; border: 1px solid var(--border-color); }
+.message { padding: 12px 18px; margin-bottom: 10px; border-radius: 20px; max-width: 78%; line-height: 1.5; position: relative; box-shadow: 0 1px 2px rgba(0,0,0,0.1); transition: transform 0.2s ease-out, box-shadow 0.2s ease-out; }
+.message .timestamp { font-size: 0.7em; color: var(--text-muted-color); display: block; text-align: right; margin-top: 4px; }
+.user-message { background-color: var(--user-message-bg); color: var(--user-message-text); margin-left: auto; border-bottom-right-radius: 8px; }
+.user-message .timestamp { color: var(--user-message-text); opacity: 0.8; }
+.ai-message { background-color: var(--ai-message-bg); color: var(--ai-message-text); margin-right: auto; border-bottom-left-radius: 8px; }
+.ai-message .timestamp { color: var(--text-muted-color); opacity: 0.8; }
+.system-message { font-style: italic; color: var(--system-message-text); text-align: center; font-size: 0.9em; background-color: transparent; padding: 5px 0; margin-bottom: 10px; }
+.system-message p { margin: 0; }
+#user-input-area { display: flex; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 15px; }
+#message-input { flex-grow: 1; padding: 12px; border: 1px solid var(--border-color); border-radius: 20px; background-color: var(--tertiary-bg-color); color: var(--text-color); font-size: 1em; resize: none; min-height: 45px; height: 45px; overflow-y: hidden; }
+#send-button { background-color: var(--primary-accent-color); color: var(--button-text-color); border: none; padding: 0; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background-color 0.2s ease, transform 0.1s ease-out; } /* Ensured transform */
+#send-button:hover { background-color: var(--primary-accent-hover-color); }
+#send-button svg { width: 22px; height: 22px; stroke: var(--button-text-color); }
+#message-display-area::-webkit-scrollbar { width: 8px; }
+#message-display-area::-webkit-scrollbar-track { background: var(--scrollbar-track-color); border-radius: 4px; }
+#message-display-area::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb-color); border-radius: 4px; }
+#message-display-area::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover-color); }
 
-#message-display-area {
-    flex-grow: 1;
-    overflow-y: auto;
-    margin-bottom: 15px;
-    padding: 15px;
-    background-color: var(--tertiary-bg-color);
-    border-radius: 6px;
-    border: 1px solid var(--border-color);
-}
+/* Global Focus Styles */
+button:focus, input:focus, select:focus, textarea:focus, div[tabindex]:focus { outline: none; box-shadow: 0 0 0 3px var(--input-focus-shadow-color); }
+.form-group input[type="text"]:focus, .form-group input[type="password"]:focus, .form-group input[type="number"]:focus, .form-group select:focus { border-color: var(--input-focus-border-color); }
+.embedded-search-input:focus { border-color: var(--input-focus-border-color); }
+#theme-toggle-button:focus, #settings-button:focus { /* Handled by global button:focus */ }
 
-/* Chat Message Bubbles Refinement */
-.message {
-    padding: 12px 18px;
-    margin-bottom: 10px;
-    border-radius: 20px;
-    max-width: 78%;
-    line-height: 1.5;
-    position: relative;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
-    transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+/* Button Press Effect */
+button:active,
+.selected-value-display:active,
+.options-list li:active { /* Added li for consistent press effect */
+    transform: scale(0.97);
+    transition: transform 0.05s ease-out; /* This makes the press quick */
 }
-
-/* Timestamp refinement */
-.message .timestamp {
-    font-size: 0.7em;
-    color: var(--text-muted-color);
-    display: block;
-    text-align: right;
-    margin-top: 4px;
+#theme-toggle-button:active,
+#settings-button:active,
+#send-button:active {
+    transform: scale(0.92);
 }
-
-.user-message {
-    background-color: var(--user-message-bg);
-    color: var(--user-message-text);
-    margin-left: auto;
-    border-bottom-right-radius: 8px;
+.close-button:active {
+    transform: scale(0.95);
 }
-.user-message .timestamp {
-    color: var(--user-message-text);
-    opacity: 0.8;
+.tab-link:active {
+    transform: scale(0.98); /* More subtle for tabs */
 }
-
-.ai-message {
-    background-color: var(--ai-message-bg);
-    color: var(--ai-message-text);
-    margin-right: auto;
-    border-bottom-left-radius: 8px;
-}
-.ai-message .timestamp {
-    color: var(--text-muted-color);
-    opacity: 0.8;
-}
-
-.system-message {
-    font-style: italic;
-    color: var(--system-message-text);
-    text-align: center;
-    font-size: 0.9em;
-    background-color: transparent;
-    padding: 5px 0;
-    margin-bottom: 10px;
-}
-.system-message p {
-    margin: 0;
-}
-
-#user-input-area {
-    display: flex;
-    gap: 10px;
-    border-top: 1px solid var(--border-color);
-    padding-top: 15px;
-}
-
-#message-input {
-    flex-grow: 1;
-    padding: 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 20px;
-    background-color: var(--tertiary-bg-color);
-    color: var(--text-color);
-    font-size: 1em;
-    resize: none;
-    min-height: 45px; /* Ensure it doesn't get too small */
-    height: 45px; /* Default height */
-    overflow-y: hidden;
-}
-
-/* Send Button Styling (Update) */
-#send-button {
-    background-color: var(--primary-accent-color);
-    color: var(--button-text-color);
-    border: none;
-    padding: 0;
-    width: 45px;
-    height: 45px;
-    border-radius: 50%;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background-color 0.3s ease;
-}
-#send-button:hover {
-    background-color: var(--primary-accent-hover-color);
-}
-#send-button svg {
-    width: 22px;
-    height: 22px;
-    stroke: var(--button-text-color);
-}
-
-/* Scrollbar Styling */
-#message-display-area::-webkit-scrollbar {
-    width: 8px;
-}
-#message-display-area::-webkit-scrollbar-track {
-    background: var(--scrollbar-track-color);
-    border-radius: 4px;
-}
-#message-display-area::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb-color);
-    border-radius: 4px;
-}
-#message-display-area::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover-color);
-}
-
-/* Improved Focus States globally */
-button:focus,
-input:focus,
-select:focus,
-textarea:focus {
-    outline: 2px solid var(--input-focus-border-color);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 3px var(--input-focus-shadow-color);
-}
-
-.form-group input[type="text"]:focus,
-.form-group input[type="password"]:focus,
-.form-group input[type="number"]:focus,
-.form-group select:focus {
-    /* This rule is more specific than the global input:focus, so it takes precedence. */
-    /* outline: none; */ /* Removing this to allow global outline to show */
-    border-color: var(--input-focus-border-color); /* Keep this for border color change */
-    /* box-shadow: 0 0 0 2px var(--input-focus-shadow-color); */ /* Global shadow is similar, this is slightly smaller */
+.toggle-switch:active {
+    /* transform: scale(0.97); /* Decided against scaling the whole switch for now, knob moves */
 }
 
 
-#theme-toggle-button:focus,
-#settings-button:focus {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--input-focus-shadow-color);
-}
-
-#model-select-empty-message { /* Style for the OLD empty message div if it was outside */
-    padding: 10px;
-    text-align: center;
-    color: var(--text-muted-color);
-}
+#model-select-empty-message { padding: 10px; text-align: center; color: var(--text-muted-color); }
 
 /* Responsive Adjustments */
-@media (max-width: 600px) { /* Modal adjustments for smaller screens */
-    .modal-content {
-        width: 90%;
-        margin: 10% auto;
-        padding: 15px 20px;
-    }
+@media (max-width: 600px) {
+    .modal-content { width: 90%; margin: 10% auto; padding: 15px 20px; }
+    #api-params-tab .parameter-control { flex-direction: column; align-items: flex-start; }
+    #api-params-tab .parameter-control > label { flex-basis: auto; margin-bottom: 8px; }
+    #api-params-tab .input-area { flex-basis: 100%; width:100%; justify-content: space-between;}
+    #api-params-tab .input-area input[type="number"] { max-width: none; }
 }
-
-@media (max-width: 480px) { /* Header and chat input adjustments for very small screens */
-    header .container {
-        padding: 10px 0; /* Reduced padding */
-    }
-    header h1 {
-        font-size: 1.4em;
-    }
-    .header-actions {
-        gap: 8px; /* Further reduce gap */
-    }
-    #theme-toggle-button svg, #settings-button svg {
-        width: 20px;
-        height: 20px;
-    }
-    #theme-toggle-button, #settings-button {
-        padding: 6px;
-    }
-
-    #message-input {
-        font-size: 0.95em; /* Slightly smaller font on small screens */
-    }
-    #send-button {
-        width: 40px;
-        height: 40px;
-    }
-    #send-button svg {
-        width: 20px;
-        height: 20px;
-    }
-
-    .tab-link { /* Tabs on smaller screens */
-        padding: 8px 10px;
-        font-size: 0.9em;
-    }
+@media (max-width: 480px) {
+    header .container { padding: 10px 0; }
+    header h1 { font-size: 1.4em; }
+    .header-actions { gap: 8px; }
+    #theme-toggle-button svg, #settings-button svg { width: 20px; height: 20px; }
+    #theme-toggle-button, #settings-button { padding: 6px; }
+    #message-input { font-size: 0.95em; }
+    #send-button { width: 40px; height: 40px; }
+    #send-button svg { width: 20px; height: 20px; }
+    .tab-link { padding: 8px 10px; font-size: 0.9em; }
 }

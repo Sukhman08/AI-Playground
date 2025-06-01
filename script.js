@@ -23,7 +23,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeSettingsDialogButton = document.getElementById('close-settings-dialog');
     const tabLinks = document.querySelectorAll('.tab-link');
     const tabContents = document.querySelectorAll('.tab-content');
-    // const providerSelect = document.getElementById('provider-select'); // OLD - REMOVED
     const apiUrlGroup = document.getElementById('api-url-group');
 
     // --- Settings Dialog ---
@@ -102,7 +101,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Refactored Conditional API URL Field ---
     function toggleApiUrlField(providerValue) {
-        // apiUrlGroup is already defined in the outer scope
         if (apiUrlGroup) {
             if (providerValue === 'openai') {
                 apiUrlGroup.style.display = 'block';
@@ -113,7 +111,6 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error('apiUrlGroup not found for toggleApiUrlField');
         }
     }
-    // Note: The old event listener for the original providerSelect is removed by virtue of it not being re-added.
 
     // --- Custom Provider Select Dropdown ---
     const customProviderSelect = document.getElementById('custom-provider-select');
@@ -145,18 +142,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (customProviderSelect) {
-        // Set initial provider (e.g., the first one)
         if (predefinedProviderOptions.length > 0 && !currentSelectedProviderValue) {
             currentSelectedProviderValue = predefinedProviderOptions[0].value;
             if (selectedProviderNameSpan) selectedProviderNameSpan.textContent = predefinedProviderOptions[0].text;
         }
-        populateProviderOptions(); // Initial population
-        toggleApiUrlField(currentSelectedProviderValue); // Initial call for API URL field based on default provider
+        populateProviderOptions();
+        toggleApiUrlField(currentSelectedProviderValue);
 
         if (selectedProviderDisplay) {
             selectedProviderDisplay.addEventListener('click', (event) => {
                 event.stopPropagation();
-                if (customModelSelect && customModelSelect.classList.contains('open')) { // Close model dropdown if open
+                if (customModelSelect && customModelSelect.classList.contains('open')) {
                     customModelSelect.classList.remove('open');
                 }
                 customProviderSelect.classList.toggle('open');
@@ -171,7 +167,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const customModelSelect = document.getElementById('custom-model-select');
     const selectedModelDisplay = customModelSelect ? customModelSelect.querySelector('.selected-value-display') : null;
     const selectedModelNameSpan = document.getElementById('selected-model-name');
-    const modelOptionsPanel = customModelSelect ? customModelSelect.querySelector('.options-panel') : null;
+    // const modelOptionsPanel = customModelSelect ? customModelSelect.querySelector('.options-panel') : null; // Not directly used later
     const embeddedModelSearchInput = document.getElementById('embedded-model-search');
     const modelOptionsList = document.getElementById('model-options-list');
     const modelEmptyMessage = document.getElementById('model-empty-message');
@@ -207,11 +203,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (selectedModelDisplay) {
             selectedModelDisplay.addEventListener('click', (event) => {
                 event.stopPropagation();
-                // Close provider dropdown if open
                 if (customProviderSelect && customProviderSelect.classList.contains('open')) {
                     customProviderSelect.classList.remove('open');
                 }
-                // Toggle model dropdown
                 customModelSelect.classList.toggle('open');
                 if (customModelSelect.classList.contains('open')) {
                     populateModelOptions(activeModelOptions);
@@ -233,19 +227,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Unified Window Click Listener for Closing Custom Dropdowns & Settings Dialog ---
     window.addEventListener('click', (event) => {
-        // Close settings dialog on backdrop click
         if (settingsDialog && event.target === settingsDialog) {
             console.log('Clicked outside modal content (on backdrop).');
             settingsDialog.classList.remove('active');
             console.log('Dialog active class removed due to outside click. Current classes:', settingsDialog.className);
         }
-
-        // Close custom model select if click is outside
         if (customModelSelect && !customModelSelect.contains(event.target) && customModelSelect.classList.contains('open')) {
             customModelSelect.classList.remove('open');
         }
-
-        // Close custom provider select if click is outside
         if (customProviderSelect && !customProviderSelect.contains(event.target) && customProviderSelect.classList.contains('open')) {
             customProviderSelect.classList.remove('open');
         }
@@ -262,6 +251,29 @@ document.addEventListener('DOMContentLoaded', () => {
                  this.style.overflowY = 'auto';
             } else {
                  this.style.overflowY = 'hidden';
+            }
+        });
+    }
+
+    // --- API Parameter Toggle Switch Interaction ---
+    const apiParamsTab = document.getElementById('api-params-tab');
+    if (apiParamsTab) {
+        const toggleSwitches = apiParamsTab.querySelectorAll('.toggle-switch input[type="checkbox"]');
+
+        toggleSwitches.forEach(checkbox => {
+            const controlledInputId = checkbox.dataset.controlsInput;
+            const controlledInput = document.getElementById(controlledInputId);
+
+            if (controlledInput) {
+                // Set initial state based on checkbox's default checked status
+                controlledInput.disabled = !checkbox.checked;
+
+                // Add event listener for changes
+                checkbox.addEventListener('change', () => {
+                    controlledInput.disabled = !checkbox.checked;
+                });
+            } else {
+                console.warn(`Controlled input not found for toggle: ${controlledInputId}`);
             }
         });
     }

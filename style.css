@@ -107,7 +107,7 @@ header h1 {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.1s ease-out; /* Ensured transform */
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.1s ease-out;
 }
 
 #theme-toggle-button:hover, #settings-button:hover {
@@ -181,7 +181,7 @@ main {
     font-size: 28px;
     font-weight: bold;
     cursor: pointer;
-    transition: color 0.2s ease, transform 0.1s ease-out; /* Ensured transform */
+    transition: color 0.2s ease, transform 0.1s ease-out;
 }
 
 .close-button:hover,
@@ -204,7 +204,7 @@ main {
     padding: 10px 15px;
     cursor: pointer;
     font-size: 0.95em;
-    transition: color 0.2s ease, border-bottom 0.2s ease, transform 0.1s ease-out; /* Ensured transform */
+    transition: color 0.2s ease, border-bottom 0.2s ease, transform 0.1s ease-out;
     border-bottom: 3px solid transparent;
 }
 
@@ -233,7 +233,7 @@ main {
     margin-bottom: 20px;
 }
 
-.form-group label {
+.form-group label { /* General label styling (e.g. API URL, API Key directly under form-group) */
     display: block;
     margin-bottom: 6px;
     color: var(--label-color);
@@ -260,7 +260,7 @@ main {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    align-items: center;
+    align-items: center; /* Align .label-help-container and .input-area */
     padding-bottom: 15px;
     border-bottom: 1px solid var(--border-color);
 }
@@ -275,10 +275,19 @@ main {
     border-bottom: none;
 }
 
-#api-params-tab .parameter-control > label {
+.label-help-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex-basis: 40%;
-    margin-bottom: 0;
 }
+#api-params-tab .parameter-control .label-help-container > label { /* Label for param name */
+    font-weight: bold; /* Already on .form-group label, but can be explicit */
+    color: var(--label-color);
+    font-size: 0.95em;
+    margin-bottom: 0; /* Remove bottom margin as flex handles alignment */
+}
+
 
 #api-params-tab .input-area {
     display: flex;
@@ -293,6 +302,65 @@ main {
     max-width: 120px;
 }
 
+/* Help Icon Styling */
+.help-icon {
+    background-color: transparent;
+    border: 1px solid var(--text-muted-color);
+    color: var(--text-muted-color);
+    padding: 2px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.1s ease-out;
+}
+
+.help-icon svg {
+    width: 12px;
+    height: 12px;
+    stroke: currentColor;
+}
+
+.help-icon:hover {
+    background-color: var(--tertiary-bg-color);
+    color: var(--text-color);
+    border-color: var(--text-color);
+}
+
+.help-icon:focus { /* Relies on global button:focus for box-shadow */
+    border-color: var(--primary-accent-color);
+}
+
+/* Parameter Tooltip Styling */
+.param-tooltip {
+    position: absolute;
+    background-color: var(--secondary-bg-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 10px 15px;
+    width: auto;
+    max-width: 300px;
+    font-size: 0.85em;
+    line-height: 1.5;
+    z-index: 1100;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-5px);
+    transition: opacity 0.15s ease-out, transform 0.15s ease-out, visibility 0.15s ease-out;
+}
+
+.param-tooltip.visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+
 /* Toggle Switch Styles */
 .toggle-switch {
     position: relative;
@@ -303,7 +371,7 @@ main {
     border-radius: 28px;
     border: 1px solid var(--border-color);
     cursor: pointer;
-    transition: background-color 0.2s ease-in-out, transform 0.1s ease-out; /* Ensured transform */
+    transition: background-color 0.2s ease-in-out, transform 0.1s ease-out;
     flex-shrink: 0;
 }
 
@@ -357,12 +425,11 @@ main {
     align-items: center;
     cursor: pointer;
     user-select: none;
-    transition: background-color 0.2s ease, transform 0.1s ease-out; /* Ensured transform */
+    transition: background-color 0.2s ease, transform 0.1s ease-out;
 }
 .selected-value-display:hover {
-    background-color: var(--secondary-bg-color); /* Subtle hover for display area */
+    background-color: var(--secondary-bg-color);
 }
-
 
 .selected-value-display .dropdown-arrow {
     width: 16px;
@@ -414,8 +481,8 @@ main {
 }
 
 .options-list { list-style: none; padding: 0; margin: 0; }
-.options-list li { padding: 10px 12px; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, transform 0.05s ease-out; font-size: 0.9em; border-bottom: 1px solid var(--border-color); } /* Added transform */
-.options-list li:active { transform: scale(0.98); } /* Press effect for li */
+.options-list li { padding: 10px 12px; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease, transform 0.05s ease-out; font-size: 0.9em; border-bottom: 1px solid var(--border-color); }
+.options-list li:active { transform: scale(0.98); }
 .options-list li:last-child { border-bottom: none; }
 .options-list li:hover, .options-list li.selected-option { background-color: var(--primary-accent-color); color: var(--button-text-color); }
 .options-list li.selected-option { font-weight: bold; }
@@ -449,7 +516,7 @@ main {
 .system-message p { margin: 0; }
 #user-input-area { display: flex; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 15px; }
 #message-input { flex-grow: 1; padding: 12px; border: 1px solid var(--border-color); border-radius: 20px; background-color: var(--tertiary-bg-color); color: var(--text-color); font-size: 1em; resize: none; min-height: 45px; height: 45px; overflow-y: hidden; }
-#send-button { background-color: var(--primary-accent-color); color: var(--button-text-color); border: none; padding: 0; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background-color 0.2s ease, transform 0.1s ease-out; } /* Ensured transform */
+#send-button { background-color: var(--primary-accent-color); color: var(--button-text-color); border: none; padding: 0; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background-color 0.2s ease, transform 0.1s ease-out; }
 #send-button:hover { background-color: var(--primary-accent-hover-color); }
 #send-button svg { width: 22px; height: 22px; stroke: var(--button-text-color); }
 #message-display-area::-webkit-scrollbar { width: 8px; }
@@ -466,9 +533,9 @@ button:focus, input:focus, select:focus, textarea:focus, div[tabindex]:focus { o
 /* Button Press Effect */
 button:active,
 .selected-value-display:active,
-.options-list li:active { /* Added li for consistent press effect */
+.options-list li:active {
     transform: scale(0.97);
-    transition: transform 0.05s ease-out; /* This makes the press quick */
+    transition: transform 0.05s ease-out;
 }
 #theme-toggle-button:active,
 #settings-button:active,
@@ -479,7 +546,7 @@ button:active,
     transform: scale(0.95);
 }
 .tab-link:active {
-    transform: scale(0.98); /* More subtle for tabs */
+    transform: scale(0.98);
 }
 .toggle-switch:active {
     /* transform: scale(0.97); /* Decided against scaling the whole switch for now, knob moves */
@@ -492,7 +559,7 @@ button:active,
 @media (max-width: 600px) {
     .modal-content { width: 90%; margin: 10% auto; padding: 15px 20px; }
     #api-params-tab .parameter-control { flex-direction: column; align-items: flex-start; }
-    #api-params-tab .parameter-control > label { flex-basis: auto; margin-bottom: 8px; }
+    #api-params-tab .parameter-control .label-help-container { flex-basis: 100%; margin-bottom: 8px; } /* Label takes full width */
     #api-params-tab .input-area { flex-basis: 100%; width:100%; justify-content: space-between;}
     #api-params-tab .input-area input[type="number"] { max-width: none; }
 }

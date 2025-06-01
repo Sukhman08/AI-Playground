@@ -114,19 +114,29 @@
                 </div>
 
                 <div id="api-params-tab" class="tab-content">
-                    <div class="form-group parameter-control"> <!-- Added .parameter-control -->
-                        <label for="temperature">Temperature:</label>
-                        <div class="input-area"> <!-- New div to group input and toggle -->
+                    <div class="form-group parameter-control">
+                        <div class="label-help-container"> <!-- New wrapper for label and help icon -->
+                            <label for="temperature">Temperature:</label>
+                            <button class="help-icon" data-param-id="temperature" aria-label="Help for Temperature" title="Parameter help">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                            </button>
+                        </div>
+                        <div class="input-area">
                             <input type="number" id="temperature" name="temperature" min="0" max="2" step="0.1" value="0.7">
                             <label class="toggle-switch">
-                                <input type="checkbox" id="enable-temperature" data-controls-input="temperature" checked> <!-- Underlying checkbox, added data-controls-input -->
+                                <input type="checkbox" id="enable-temperature" data-controls-input="temperature" checked>
                                 <span class="slider"></span>
                             </label>
                         </div>
                     </div>
 
                     <div class="form-group parameter-control">
-                        <label for="max-tokens">Max Tokens:</label>
+                        <div class="label-help-container">
+                            <label for="max-tokens">Max Tokens:</label>
+                            <button class="help-icon" data-param-id="max-tokens" aria-label="Help for Max Tokens" title="Parameter help">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                            </button>
+                        </div>
                         <div class="input-area">
                             <input type="number" id="max-tokens" name="max-tokens" min="1" step="1" value="1024">
                             <label class="toggle-switch">
@@ -137,18 +147,28 @@
                     </div>
 
                     <div class="form-group parameter-control">
-                        <label for="top-p">Top P:</label>
+                        <div class="label-help-container">
+                            <label for="top-p">Top P:</label>
+                            <button class="help-icon" data-param-id="top-p" aria-label="Help for Top P" title="Parameter help">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                            </button>
+                        </div>
                         <div class="input-area">
                             <input type="number" id="top-p" name="top-p" min="0" max="1" step="0.01" value="1.0">
                             <label class="toggle-switch">
-                                <input type="checkbox" id="enable-top-p" data-controls-input="top-p"> <!-- Default unchecked based on previous -->
+                                <input type="checkbox" id="enable-top-p" data-controls-input="top-p">
                                 <span class="slider"></span>
                             </label>
                         </div>
                     </div>
 
                     <div class="form-group parameter-control">
-                        <label for="frequency-penalty">Frequency Penalty:</label>
+                        <div class="label-help-container">
+                            <label for="frequency-penalty">Frequency Penalty:</label>
+                            <button class="help-icon" data-param-id="frequency-penalty" aria-label="Help for Frequency Penalty" title="Parameter help">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                            </button>
+                        </div>
                         <div class="input-area">
                             <input type="number" id="frequency-penalty" name="frequency-penalty" min="0" max="2" step="0.1" value="0.0">
                             <label class="toggle-switch">
@@ -159,7 +179,12 @@
                     </div>
 
                     <div class="form-group parameter-control">
-                        <label for="presence-penalty">Presence Penalty:</label>
+                        <div class="label-help-container">
+                            <label for="presence-penalty">Presence Penalty:</label>
+                            <button class="help-icon" data-param-id="presence-penalty" aria-label="Help for Presence Penalty" title="Parameter help">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                            </button>
+                        </div>
                         <div class="input-area">
                             <input type="number" id="presence-penalty" name="presence-penalty" min="0" max="2" step="0.1" value="0.0">
                             <label class="toggle-switch">
@@ -169,7 +194,7 @@
                         </div>
                     </div>
 
-                    <p><i>More parameters can be added here...</i></p> <!-- This can remain or be removed -->
+                    <p><i>More parameters can be added here...</i></p>
                 </div>
             </div>
         </div>

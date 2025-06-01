@@ -1,4 +1,12 @@
-// Define modelOptions directly if the original select is removed
+// API Parameter Descriptions
+const API_PARAM_DESCRIPTIONS = {
+    "temperature": "Controls randomness: Lower values (e.g., 0.2) make the output more focused and deterministic, while higher values (e.g., 0.8) make it more random and creative. A value of 0 is deterministic.",
+    "max-tokens": "The maximum number of tokens (words or pieces of words) that the model can generate in the response. This helps control the length of the output.",
+    "top-p": "Controls diversity via nucleus sampling: A lower value (e.g., 0.1) means only the tokens comprising the top 10% probability mass are considered. A higher value (e.g., 0.9) allows for more diversity. Set to 1 to consider all tokens. Usually recommended to alter this or temperature, but not both.",
+    "frequency-penalty": "Positive values penalize new tokens based on their existing frequency in the text so far, decreasing the model's likelihood to repeat the same line verbatim. Values typically range from 0.0 to 2.0.",
+    "presence-penalty": "Positive values penalize new tokens based on whether they appear in the text so far, increasing the model's likelihood to talk about new topics. Values typically range from 0.0 to 2.0."
+};
+
 const predefinedModelOptions = [
     { text: "GPT-4 (OpenAI)", value: "gpt-4" },
     { text: "GPT-3.5-Turbo (OpenAI)", value: "gpt-3.5-turbo" },
@@ -9,7 +17,6 @@ const predefinedModelOptions = [
 ];
 let currentSelectedModelValue = null;
 
-// Define providerOptions directly
 const predefinedProviderOptions = [
     { text: "OpenAI-Compatible", value: "openai" },
     { text: "Google AI", value: "googleai" }
@@ -17,7 +24,6 @@ const predefinedProviderOptions = [
 let currentSelectedProviderValue = null;
 
 document.addEventListener('DOMContentLoaded', () => {
-    // DOM Elements
     const settingsButton = document.getElementById('settings-button');
     const settingsDialog = document.getElementById('settings-dialog');
     const closeSettingsDialogButton = document.getElementById('close-settings-dialog');
@@ -25,7 +31,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const tabContents = document.querySelectorAll('.tab-content');
     const apiUrlGroup = document.getElementById('api-url-group');
 
-    // --- Settings Dialog ---
     console.log('Setting up settings dialog interaction...');
     if (settingsButton && settingsDialog) {
         console.log('Settings button and dialog found:', settingsButton, settingsDialog);
@@ -38,7 +43,6 @@ document.addEventListener('DOMContentLoaded', () => {
         console.error('Settings button or dialog not found!', settingsButton, settingsDialog);
     }
 
-    // Close settings dialog with button
     if (closeSettingsDialogButton && settingsDialog) {
         console.log('Close button found:', closeSettingsDialogButton);
         closeSettingsDialogButton.addEventListener('click', () => {
@@ -50,7 +54,6 @@ document.addEventListener('DOMContentLoaded', () => {
         console.error('Close button for settings dialog not found!', closeSettingsDialogButton);
     }
 
-    // --- Theme Switching ---
     const themeToggleButton = document.getElementById('theme-toggle-button');
     const currentTheme = localStorage.getItem('theme');
 
@@ -87,7 +90,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // --- Tab Switching ---
     tabLinks.forEach(link => {
         link.addEventListener('click', () => {
             const tabId = link.dataset.tab;
@@ -99,7 +101,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // --- Refactored Conditional API URL Field ---
     function toggleApiUrlField(providerValue) {
         if (apiUrlGroup) {
             if (providerValue === 'openai') {
@@ -112,7 +113,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // --- Custom Provider Select Dropdown ---
     const customProviderSelect = document.getElementById('custom-provider-select');
     const selectedProviderDisplay = customProviderSelect ? customProviderSelect.querySelector('.selected-value-display') : null;
     const selectedProviderNameSpan = document.getElementById('selected-provider-name');
@@ -163,11 +163,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // --- Custom Model Select Dropdown ---
     const customModelSelect = document.getElementById('custom-model-select');
-    const selectedModelDisplay = customModelSelect ? customModelSelect.querySelector('.selected-value-display') : null;
-    const selectedModelNameSpan = document.getElementById('selected-model-name');
-    // const modelOptionsPanel = customModelSelect ? customModelSelect.querySelector('.options-panel') : null; // Not directly used later
+    const modelSelectedDisplay = customModelSelect ? customModelSelect.querySelector('.selected-value-display') : null;
+    const modelSelectedNameSpan = document.getElementById('selected-model-name');
     const embeddedModelSearchInput = document.getElementById('embedded-model-search');
     const modelOptionsList = document.getElementById('model-options-list');
     const modelEmptyMessage = document.getElementById('model-empty-message');
@@ -188,7 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     li.classList.add('selected-option');
                 }
                 li.addEventListener('click', () => {
-                    if (selectedModelNameSpan) selectedModelNameSpan.textContent = option.text;
+                    if (modelSelectedNameSpan) modelSelectedNameSpan.textContent = option.text;
                     currentSelectedModelValue = option.value;
                     populateModelOptions(activeModelOptions);
                     if (customModelSelect) customModelSelect.classList.remove('open');
@@ -200,8 +198,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (customModelSelect) {
         populateModelOptions(activeModelOptions);
-        if (selectedModelDisplay) {
-            selectedModelDisplay.addEventListener('click', (event) => {
+        if (modelSelectedDisplay) {
+            modelSelectedDisplay.addEventListener('click', (event) => {
                 event.stopPropagation();
                 if (customProviderSelect && customProviderSelect.classList.contains('open')) {
                     customProviderSelect.classList.remove('open');
@@ -225,18 +223,108 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // --- Unified Window Click Listener for Closing Custom Dropdowns & Settings Dialog ---
+    // --- Help Icon Tooltip Logic (with Hover for Desktop) ---
+    const helpIcons = document.querySelectorAll('.help-icon');
+    let clickedTooltip = null;
+    let hoveredTooltip = null;
+
+    function removeTooltip(tooltipElement, isClickRemoval) {
+        if (tooltipElement) {
+            tooltipElement.classList.remove('visible');
+            setTimeout(() => {
+                if (tooltipElement && tooltipElement.parentElement && !tooltipElement.classList.contains('visible')) {
+                     tooltipElement.remove();
+                }
+            }, 200);
+            if (isClickRemoval && tooltipElement === clickedTooltip) clickedTooltip = null;
+            if (!isClickRemoval && tooltipElement === hoveredTooltip) hoveredTooltip = null;
+        }
+    }
+
+    function showTooltip(icon, isClick) {
+        const paramId = icon.dataset.paramId;
+        const description = API_PARAM_DESCRIPTIONS[paramId];
+        if (!description) return;
+
+        if (isClick && clickedTooltip && clickedTooltip.dataset.tooltipFor === paramId) {
+            removeTooltip(clickedTooltip, true);
+            return;
+        }
+
+        if (clickedTooltip) removeTooltip(clickedTooltip, true);
+        if (hoveredTooltip) removeTooltip(hoveredTooltip, false);
+
+        const tooltip = document.createElement('div');
+        tooltip.className = 'param-tooltip';
+        tooltip.textContent = description;
+        tooltip.dataset.tooltipFor = paramId;
+        document.body.appendChild(tooltip);
+
+        const iconRect = icon.getBoundingClientRect();
+        const tooltipRect = tooltip.getBoundingClientRect();
+        let top = iconRect.top - tooltipRect.height - 10;
+        let left = iconRect.left + (iconRect.width / 2) - (tooltipRect.width / 2);
+        if (left < 10) left = 10;
+        if (left + tooltipRect.width > window.innerWidth - 10) left = window.innerWidth - tooltipRect.width - 10;
+        if (top < 10) top = iconRect.bottom + 10;
+        tooltip.style.top = `${top + window.scrollY}px`;
+        tooltip.style.left = `${left + window.scrollX}px`;
+        setTimeout(() => tooltip.classList.add('visible'), 10);
+
+        if (isClick) {
+            clickedTooltip = tooltip;
+        } else {
+            hoveredTooltip = tooltip;
+        }
+    }
+
+    helpIcons.forEach(icon => {
+        icon.addEventListener('click', (event) => {
+            event.stopPropagation();
+            showTooltip(icon, true);
+        });
+
+        if (!window.matchMedia("(pointer: coarse)").matches) {
+            icon.addEventListener('mouseenter', () => {
+                if (!clickedTooltip) {
+                    showTooltip(icon, false);
+                }
+            });
+            icon.addEventListener('mouseleave', () => {
+                if (hoveredTooltip && hoveredTooltip !== clickedTooltip) {
+                     removeTooltip(hoveredTooltip, false);
+                }
+            });
+        }
+    });
+
+    // --- Unified Window Click Listener (Consolidated) ---
     window.addEventListener('click', (event) => {
         if (settingsDialog && event.target === settingsDialog) {
-            console.log('Clicked outside modal content (on backdrop).');
             settingsDialog.classList.remove('active');
-            console.log('Dialog active class removed due to outside click. Current classes:', settingsDialog.className);
         }
         if (customModelSelect && !customModelSelect.contains(event.target) && customModelSelect.classList.contains('open')) {
             customModelSelect.classList.remove('open');
         }
         if (customProviderSelect && !customProviderSelect.contains(event.target) && customProviderSelect.classList.contains('open')) {
             customProviderSelect.classList.remove('open');
+        }
+
+        // Logic for closing clickedTooltip
+        if (clickedTooltip) {
+            let clickedOnTooltipOrItsIcon = false;
+            if (clickedTooltip.contains(event.target)) {
+                clickedOnTooltipOrItsIcon = true;
+            } else {
+                helpIcons.forEach(icon => {
+                    if (icon.contains(event.target) && clickedTooltip.dataset.tooltipFor === icon.dataset.paramId) {
+                        clickedOnTooltipOrItsIcon = true;
+                    }
+                });
+            }
+            if (!clickedOnTooltipOrItsIcon) {
+                removeTooltip(clickedTooltip, true);
+            }
         }
     });
 
@@ -259,16 +347,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const apiParamsTab = document.getElementById('api-params-tab');
     if (apiParamsTab) {
         const toggleSwitches = apiParamsTab.querySelectorAll('.toggle-switch input[type="checkbox"]');
-
         toggleSwitches.forEach(checkbox => {
             const controlledInputId = checkbox.dataset.controlsInput;
             const controlledInput = document.getElementById(controlledInputId);
-
             if (controlledInput) {
-                // Set initial state based on checkbox's default checked status
                 controlledInput.disabled = !checkbox.checked;
-
-                // Add event listener for changes
                 checkbox.addEventListener('change', () => {
                     controlledInput.disabled = !checkbox.checked;
                 });

@@ -555,6 +555,33 @@ button:active,
 
 #model-select-empty-message { padding: 10px; text-align: center; color: var(--text-muted-color); }
 
+/* API Parameters Tab - Action Buttons Footer */
+#api-params-tab .action-buttons-footer {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+    text-align: right; /* Or center, or flex for multiple buttons */
+}
+
+#reset-params-button {
+    /* General button styles are inherited. Add specific styling if needed. */
+    /* Using a class like 'secondary-button' for different styling: */
+    padding: 10px 20px;
+    font-size: 0.9em;
+    background-color: var(--tertiary-bg-color); /* Different bg for secondary action */
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    /* transition properties should include transform if active state scales it */
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.1s ease-out;
+}
+
+#reset-params-button:hover {
+    background-color: var(--border-color); /* Slightly darker hover */
+    border-color: var(--text-muted-color);
+}
+/* Active state will be handled by global button:active if not overridden */
+
+
 /* Responsive Adjustments */
 @media (max-width: 600px) {
     .modal-content { width: 90%; margin: 10% auto; padding: 15px 20px; }

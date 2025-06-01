@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Playground</title>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -27,19 +28,16 @@
         <div class="container">
             <div id="chat-container">
                 <div id="message-display-area">
-                    <div class="message user-message">
-                        <p>Hello, AI!</p>
-                        <span class="timestamp">10:00 AM</span>
-                    </div>
-                    <div class="message ai-message">
-                        <p>Hello, User! How can I help you today?</p>
-                        <span class="timestamp">10:01 AM</span>
-                    </div>
-                    <div class="message system-message">
-                        <p><i>Model changed to GPT-4.</i></p>
-                    </div>
+                    <!-- Messages will be added here by JavaScript -->
                 </div>
                 <div id="user-input-area">
+                    <div class="stream-toggle-container">
+                        <label class="toggle-switch small-toggle" for="stream-toggle-checkbox" title="Toggle response streaming">
+                            <input type="checkbox" id="stream-toggle-checkbox">
+                            <span class="slider"></span>
+                        </label>
+                        <label for="stream-toggle-checkbox" class="stream-toggle-label">Stream</label>
+                    </div>
                     <textarea id="message-input" placeholder="Type your message here..."></textarea>
                     <button id="send-button" title="Send message">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>

@@ -14,6 +14,7 @@ const predefinedModelOptions = [
 const DEFAULT_SETTINGS = {
     // New top-level key to remember the last active provider, or a general default
     lastActiveProvider: predefinedProviderOptions.length > 0 ? predefinedProviderOptions[0].value : 'openai',
+    enableStreaming: true, // Default streaming to true
 
     apiSettings: { // This is now an object keyed by provider ID
         "openai": { // Settings specific to 'openai' provider

@@ -35,6 +35,12 @@ const SettingsManager = {
                 }
             }
 
+            // Merge enableStreaming
+            if (loadedUserSettings.hasOwnProperty('enableStreaming')) {
+                finalSettings.enableStreaming = loadedUserSettings.enableStreaming;
+            }
+            // If not in loadedUserSettings, it will retain the value from DEFAULT_SETTINGS clone.
+
             if (loadedUserSettings.apiSettings && typeof loadedUserSettings.apiSettings === 'object') {
                 for (const providerId in loadedUserSettings.apiSettings) {
                     if (finalSettings.apiSettings.hasOwnProperty(providerId)) {
@@ -90,6 +96,9 @@ const SettingsManager = {
         // Update lastActiveProvider from global state
         settingsToBuild.lastActiveProvider = window.currentSelectedProviderValue;
 
+        // Update enableStreaming from UI
+        settingsToBuild.enableStreaming = uiElements.streamToggleCheckbox?.checked ?? false; // Default to false if element not found
+
         // Ensure the structure for the current provider exists in apiSettings
         if (!settingsToBuild.apiSettings[window.currentSelectedProviderValue]) {
             // If this provider wasn't in defaults or loaded settings (e.g. a new provider added to config)
@@ -140,7 +149,8 @@ const SettingsManager = {
         console.log("SettingsManager: Saving settings:", settingsToSave);
         // Ensure all top-level keys are present for a valid save
         if (!settingsToSave ||
-            !settingsToSave.hasOwnProperty('lastActiveProvider') || // More robust check
+            !settingsToSave.hasOwnProperty('lastActiveProvider') ||
+            !settingsToSave.hasOwnProperty('enableStreaming') || // Added check for enableStreaming
             !settingsToSave.hasOwnProperty('apiSettings') ||
             !settingsToSave.hasOwnProperty('apiParameters')) {
             console.error("SettingsManager: Attempted to save invalid or incomplete settings object (missing top-level keys).", settingsToSave);

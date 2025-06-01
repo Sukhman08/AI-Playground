@@ -34,13 +34,18 @@ document.addEventListener('DOMContentLoaded', () => {
         helpIcons: document.querySelectorAll('.help-icon'),
 
         themeToggleButton: document.getElementById('theme-toggle-button'),
-        messageInput: document.getElementById('message-input')
+        messageInput: document.getElementById('message-input'),
+        sendButton: document.getElementById('send-button'), // Added sendButton
+        streamToggleCheckbox: document.getElementById('stream-toggle-checkbox')
     };
 
     if (uiElements.customModelSelect) {
         uiElements.modelOptionsList = uiElements.customModelSelect.querySelector('#model-options-list');
         uiElements.modelEmptyMessage = uiElements.customModelSelect.querySelector('#model-empty-message');
     }
+    // Add messageDisplayArea if UiHandlers needs it directly for chat functions
+    uiElements.messageDisplayArea = document.getElementById('message-display-area');
+
 
     // --- Initialize UI Handlers & Config ---
     const appConfig = {
@@ -49,22 +54,19 @@ document.addEventListener('DOMContentLoaded', () => {
         DEFAULT_SETTINGS: window.DEFAULT_SETTINGS,
         API_PARAM_DESCRIPTIONS: window.API_PARAM_DESCRIPTIONS
     };
-    // Pass the uiElements object to UiHandlers init
     window.UiHandlers.init(uiElements, appConfig, window.SettingsManager, window.ApiService);
 
     // --- Initial Settings Load & Application ---
-    const loadedSettings = window.SettingsManager.loadSettings(); // This also updates SettingsManager._currentAppSettings
+    const loadedSettings = window.SettingsManager.loadSettings();
 
-    // Update global state variables based on the potentially modified provider from loadedSettings
     window.currentSelectedProviderValue = loadedSettings.lastActiveProvider;
-    // Get the specific apiSettings for the now active provider
     const activeProviderApiSettings = loadedSettings.apiSettings[window.currentSelectedProviderValue] ||
-                                    window.DEFAULT_SETTINGS.apiSettings[window.currentSelectedProviderValue]; // Fallback
+                                    window.DEFAULT_SETTINGS.apiSettings[window.currentSelectedProviderValue];
     window.currentSelectedModelValue = activeProviderApiSettings.selectedModelValue;
 
     window.UiHandlers.applySettingsToDOM(loadedSettings);
 
-    // --- Event Listeners Setup ---
+    // --- Event Listeners Setup (Post-load and UI application) ---
     if (uiElements.settingsButton) {
         uiElements.settingsButton.addEventListener('click', () => window.UiHandlers.openSettingsDialog());
     }
@@ -166,12 +168,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     const toggleCheckbox = document.getElementById(`enable-${paramId}`);
                     if (inputElement) inputElement.value = paramDefaults.value;
                     if (toggleCheckbox) {
+                        const previousCheckedState = toggleCheckbox.checked;
                         toggleCheckbox.checked = paramDefaults.enabled;
-                        toggleCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
+                        if(inputElement) inputElement.disabled = !toggleCheckbox.checked;
+                        if (previousCheckedState !== toggleCheckbox.checked) {
+                             toggleCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
                     }
                 }
-                // SettingsManager.saveSettings is called by each toggle's change event.
-                // An explicit final save ensures everything is captured if some toggles didn't change state but inputs did.
                 window.SettingsManager.saveSettings(window.SettingsManager.getCurrentSettings(uiElements));
                 console.log("API parameters have been reset and saved.");
             }
@@ -186,7 +190,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.SettingsManager.saveSettings(window.SettingsManager.getCurrentSettings(uiElements));
                 });
             }
-            // Toggle change listeners (which call saveSettings) are set up in UiHandlers.initApiParamsToggles
         }
     }
 
@@ -212,6 +215,28 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // --- Chat Input: Send Button Listener ---
+    if (uiElements.sendButton && window.UiHandlers && typeof window.UiHandlers.handleSendMessage === 'function') {
+        uiElements.sendButton.addEventListener('click', () => {
+            window.UiHandlers.handleSendMessage();
+        });
+    } else {
+        console.error("Send button or UiHandlers.handleSendMessage not available for chat input.");
+    }
+
+    // --- Chat Input: Enter Key Listener ---
+    if (uiElements.messageInput && window.UiHandlers && typeof window.UiHandlers.handleSendMessage === 'function') {
+        uiElements.messageInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                window.UiHandlers.handleSendMessage();
+            }
+        });
+    } else {
+        console.error("Message input or UiHandlers.handleSendMessage not available for chat input.");
+    }
+
+    // Unified Window Click Listener
     window.addEventListener('click', (event) => {
         if (uiElements.settingsDialog && event.target === uiElements.settingsDialog) {
             window.UiHandlers.closeSettingsDialog();

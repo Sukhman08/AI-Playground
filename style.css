@@ -32,6 +32,7 @@
     --tab-active-color: #007bff;
     --tab-inactive-color: #aaa;
     --label-color: #c0c0c0;
+    --danger-color: #e57373; /* Softer red for dark mode */
 }
 
 body.light-mode {
@@ -53,6 +54,7 @@ body.light-mode {
     --scrollbar-thumb-hover-color: #9fa6ae;
     --tab-inactive-color: #6c757d;
     --label-color: #495057;
+    --danger-color: #d32f2f; /* Standard red for light mode */
 }
 
 body {
@@ -262,7 +264,7 @@ main {
     gap: 8px;
 }
 
-#custom-model-select { /* The dropdown itself */
+#custom-model-select {
     flex-grow: 1;
 }
 
@@ -289,11 +291,9 @@ main {
     color: var(--text-color);
     border-color: var(--text-color);
 }
-/* :active state handled by global button:active */
-.refresh-button:focus { /* Relies on global button:focus for box-shadow */
+.refresh-button:focus {
     border-color: var(--primary-accent-color);
 }
-
 .refresh-button.loading svg {
     animation: spin 1s linear infinite;
 }
@@ -302,7 +302,6 @@ main {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
 }
-
 
 /* API Parameters Tab Layout Refinements */
 #api-params-tab .parameter-control {
@@ -329,7 +328,7 @@ main {
     align-items: center;
     gap: 8px;
     flex-basis: 40%;
-    position: relative; /* For tooltip positioning context if needed */
+    position: relative;
 }
 #api-params-tab .parameter-control .label-help-container > label {
     font-weight: bold;
@@ -391,22 +390,59 @@ main {
 }
 .param-tooltip.visible { opacity: 1; visibility: visible; transform: translateY(0); }
 
-/* Toggle Switch Styles */
+/* Toggle Switch Styles (Base) */
 .toggle-switch {
-    position: relative; display: inline-block; width: 50px; height: 28px;
-    background-color: var(--tertiary-bg-color); border-radius: 28px;
+    position: relative; display: inline-block;
+    background-color: var(--tertiary-bg-color);
     border: 1px solid var(--border-color); cursor: pointer;
     transition: background-color 0.2s ease-in-out, transform 0.1s ease-out;
     flex-shrink: 0;
 }
 .toggle-switch input[type="checkbox"] { opacity: 0; width: 0; height: 0; }
 .toggle-switch .slider {
-    position: absolute; top: 3px; left: 4px; width: 20px; height: 20px;
+    position: absolute;
     background-color: var(--text-muted-color); border-radius: 50%;
     transition: transform 0.2s ease-in-out, background-color 0.2s ease-in-out;
 }
-.toggle-switch input[type="checkbox"]:checked + .slider { transform: translateX(21px); background-color: var(--primary-accent-color); }
+.toggle-switch input[type="checkbox"]:checked + .slider { background-color: var(--primary-accent-color); }
 .toggle-switch:focus-within { box-shadow: 0 0 0 3px var(--input-focus-shadow-color); }
+
+/* Default Toggle Switch Sizes (for API Params) */
+.toggle-switch {
+    width: 50px;
+    height: 28px;
+    border-radius: 28px;
+}
+.toggle-switch .slider {
+    top: 3px; left: 4px; width: 20px; height: 20px;
+}
+.toggle-switch input[type="checkbox"]:checked + .slider { transform: translateX(21px); }
+
+
+/* Small Toggle Switch (for Stream Toggle) */
+.toggle-switch.small-toggle {
+    width: 40px;
+    height: 22px;
+    border-radius: 22px;
+}
+.toggle-switch.small-toggle .slider {
+    top: 2px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+}
+.toggle-switch.small-toggle input[type="checkbox"]:checked + .slider {
+    transform: translateX(17px);
+}
+
+.stream-toggle-label {
+    font-size: 0.85em;
+    color: var(--text-muted-color);
+    cursor: pointer;
+    user-select: none;
+}
+
+
 #api-params-tab .input-area input[type="number"]:disabled { background-color: var(--tertiary-bg-color); opacity: 0.6; cursor: not-allowed; }
 
 /* Custom Select Dropdown Styling */
@@ -475,15 +511,84 @@ main {
 .ai-message .timestamp { color: var(--text-muted-color); opacity: 0.8; }
 .system-message { font-style: italic; color: var(--system-message-text); text-align: center; font-size: 0.9em; background-color: transparent; padding: 5px 0; margin-bottom: 10px; }
 .system-message p { margin: 0; }
-#user-input-area { display: flex; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 15px; }
-#message-input { flex-grow: 1; padding: 12px; border: 1px solid var(--border-color); border-radius: 20px; background-color: var(--tertiary-bg-color); color: var(--text-color); font-size: 1em; resize: none; min-height: 45px; height: 45px; overflow-y: hidden; }
-#send-button { background-color: var(--primary-accent-color); color: var(--button-text-color); border: none; padding: 0; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background-color 0.2s ease, transform 0.1s ease-out; }
-#send-button:hover { background-color: var(--primary-accent-hover-color); }
-#send-button svg { width: 22px; height: 22px; stroke: var(--button-text-color); }
-#message-display-area::-webkit-scrollbar { width: 8px; }
-#message-display-area::-webkit-scrollbar-track { background: var(--scrollbar-track-color); border-radius: 4px; }
-#message-display-area::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb-color); border-radius: 4px; }
-#message-display-area::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover-color); }
+
+/* Chat Message Content Styling */
+.message-content p { margin-bottom: 0.5em; }
+.message-content p:last-child { margin-bottom: 0; }
+.message-content ul, .message-content ol { margin: 0.5em 0 0.5em 20px; }
+.message-content li { margin-bottom: 0.25em; }
+.message-content pre {
+    background-color: var(--bg-color); /* Slightly different from message bg for contrast */
+    color: var(--text-color);
+    padding: 10px;
+    border-radius: 4px;
+    margin: 0.5em 0;
+    overflow-x: auto;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.9em;
+    border: 1px solid var(--border-color);
+}
+.message-content code { /* Inline code */
+    background-color: var(--tertiary-bg-color);
+    color: var(--primary-accent-color); /* Or a specific code color */
+    padding: 0.1em 0.3em;
+    border-radius: 3px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.9em;
+}
+.message-content pre code { /* Code within pre block, reset some inline styles */
+    background-color: transparent;
+    color: inherit;
+    padding: 0;
+    border-radius: 0;
+    font-size: inherit;
+}
+.message-content blockquote {
+    border-left: 3px solid var(--primary-accent-color);
+    margin: 0.5em 0 0.5em 10px;
+    padding-left: 10px;
+    color: var(--text-muted-color);
+    font-style: italic;
+}
+.message.error-message-chat .message-content {
+    color: var(--danger-color);
+    font-style: italic;
+}
+.loading-dots span {
+    opacity: 0;
+    animation: blink 1s infinite;
+}
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes blink {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 1; }
+}
+
+
+/* User Input Area with Stream Toggle */
+#user-input-area {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    border-top: 1px solid var(--border-color);
+    padding: 10px;
+}
+.stream-toggle-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+}
+#message-input {
+    flex-grow: 1;
+}
+#send-button {
+    margin-bottom: 0;
+    flex-shrink: 0;
+}
+
 
 /* Global Focus Styles */
 button:focus, input:focus, select:focus, textarea:focus, div[tabindex]:focus { outline: none; box-shadow: 0 0 0 3px var(--input-focus-shadow-color); }
@@ -501,7 +606,7 @@ button:active,
 #theme-toggle-button:active,
 #settings-button:active,
 #send-button:active,
-.refresh-button:active { /* Added refresh-button to this rule */
+.refresh-button:active {
     transform: scale(0.92);
 }
 .close-button:active {
@@ -511,10 +616,31 @@ button:active,
     transform: scale(0.98);
 }
 .toggle-switch:active {
-    /* transform: scale(0.97); /* Decided against scaling the whole switch for now, knob moves */
+    /* transform: scale(0.97); */
 }
 
+
 #model-select-empty-message { padding: 10px; text-align: center; color: var(--text-muted-color); }
+
+/* API Parameters Tab - Action Buttons Footer */
+#api-params-tab .action-buttons-footer {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+    text-align: right;
+}
+#reset-params-button {
+    padding: 10px 20px;
+    font-size: 0.9em;
+    background-color: var(--tertiary-bg-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.1s ease-out;
+}
+#reset-params-button:hover {
+    background-color: var(--border-color);
+    border-color: var(--text-muted-color);
+}
 
 /* Responsive Adjustments */
 @media (max-width: 600px) {
@@ -534,4 +660,10 @@ button:active,
     #send-button { width: 40px; height: 40px; }
     #send-button svg { width: 20px; height: 20px; }
     .tab-link { padding: 8px 10px; font-size: 0.9em; }
+    #user-input-area { padding: 8px; }
+    .stream-toggle-container { margin-right: 5px; gap: 5px; }
+    .toggle-switch.small-toggle { width: 36px; height: 20px; }
+    .toggle-switch.small-toggle .slider { width: 14px; height: 14px; top:2px; left:2px;}
+    .toggle-switch.small-toggle input[type="checkbox"]:checked + .slider { transform: translateX(15px); }
+    .stream-toggle-label { font-size: 0.8em; }
 }

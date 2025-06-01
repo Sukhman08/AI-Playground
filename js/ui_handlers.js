@@ -19,6 +19,10 @@ const UiHandlers = {
         this.apiService = apiSvc;
         this.initTheme();
         this.initApiParamsToggles();
+        this.initStreamToggle();
+        if (!this.elements.messageDisplayArea) {
+            console.warn("messageDisplayArea not found during UiHandlers init. Chat functions may fail.");
+        }
     },
 
     setTheme: function(theme) { /* ... as before ... */
@@ -58,7 +62,7 @@ const UiHandlers = {
         if (activeContent) activeContent.classList.add('active');
     },
 
-    toggleApiUrlField: function(providerValue) {
+    toggleApiUrlField: function(providerValue) { /* ... as before ... */
         if (this.elements.apiUrlGroup) {
             const providerUsesApiUrl = window.DEFAULT_SETTINGS.apiSettings[providerValue]?.hasOwnProperty('apiUrl');
             if (providerValue === 'openai' && providerUsesApiUrl) {
@@ -71,7 +75,7 @@ const UiHandlers = {
         }
     },
 
-    populateProviderOptions: function() {
+    populateProviderOptions: function() { /* ... as before ... */
         if (!this.elements.providerOptionsList) return;
         this.elements.providerOptionsList.innerHTML = '';
         this.config.predefinedProviderOptions.forEach(option => {
@@ -81,83 +85,25 @@ const UiHandlers = {
             if (option.value === window.currentSelectedProviderValue) li.classList.add('selected-option');
 
             li.addEventListener('click', () => {
-                const newProviderId = option.value;
-                const oldProviderId = window.currentSelectedProviderValue;
+                if (this.elements.selectedProviderNameSpan) this.elements.selectedProviderNameSpan.textContent = option.text;
+                const providerChanged = window.currentSelectedProviderValue !== option.value;
+                window.currentSelectedProviderValue = option.value;
 
-                if (this.elements.selectedProviderNameSpan) {
-                    this.elements.selectedProviderNameSpan.textContent = option.text;
-                }
+                this.populateProviderOptions();
+                if (this.elements.customProviderSelect) this.elements.customProviderSelect.classList.remove('open');
 
-                if (oldProviderId !== newProviderId) {
-                    window.currentSelectedProviderValue = newProviderId; // Update global state immediately
-                    console.log(`UiHandlers: Provider changed to: ${newProviderId}`);
-
-                    // Attempt to load settings for the new provider from the last fully loaded/saved state
-                    // Fallback to DEFAULT_SETTINGS for this specific provider if not found in _currentAppSettings
-                    let providerSettingsToApply =
-                        this.settingsManager._currentAppSettings?.apiSettings?.[newProviderId] ||
-                        JSON.parse(JSON.stringify(window.DEFAULT_SETTINGS.apiSettings[newProviderId]));
-
-                    // Ensure the structure is complete based on DEFAULT_SETTINGS for that provider type
-                    if (!providerSettingsToApply) { // Should only happen if newProviderId isn't in DEFAULT_SETTINGS
-                        console.warn(`UiHandlers: No default settings found for newly selected provider "${newProviderId}". Initializing minimally.`);
-                        providerSettingsToApply = { apiKey: '', selectedModelValue: null };
-                        // Check if this provider type (from DEFAULT_SETTINGS structure) should have an apiUrl
-                        if (window.DEFAULT_SETTINGS.apiSettings[newProviderId]?.hasOwnProperty('apiUrl')) {
-                            providerSettingsToApply.apiUrl = window.DEFAULT_SETTINGS.apiSettings[newProviderId].apiUrl || '';
-                        }
-                    } else { // Merge with defaults to ensure all keys are present (apiKey, selectedModelValue, apiUrl if applicable)
-                        const defaultProviderSettings = window.DEFAULT_SETTINGS.apiSettings[newProviderId] || {};
-                        providerSettingsToApply.apiKey = providerSettingsToApply.apiKey ?? defaultProviderSettings.apiKey ?? '';
-                        if (defaultProviderSettings.hasOwnProperty('apiUrl')) {
-                            providerSettingsToApply.apiUrl = providerSettingsToApply.apiUrl ?? defaultProviderSettings.apiUrl ?? '';
-                        } else {
-                            delete providerSettingsToApply.apiUrl; // Ensure it's not carried over if new provider doesn't use it
-                        }
-                        providerSettingsToApply.selectedModelValue = providerSettingsToApply.selectedModelValue ?? defaultProviderSettings.selectedModelValue ?? null;
-                    }
-
-                    // Apply these settings to the UI elements
-                    if (this.elements.apiKeyInput) {
-                        this.elements.apiKeyInput.value = providerSettingsToApply.apiKey;
-                    }
-                    if (this.elements.apiUrlInput) {
-                        if (providerSettingsToApply.hasOwnProperty('apiUrl')) {
-                            this.elements.apiUrlInput.value = providerSettingsToApply.apiUrl;
-                        } else {
-                            this.elements.apiUrlInput.value = ''; // Clear if new provider doesn't use it
-                        }
-                    }
-                    window.currentSelectedModelValue = providerSettingsToApply.selectedModelValue; // Update global model state
-
-                    console.log(`UiHandlers: Applied settings for ${newProviderId}. API Key, URL (if applicable) updated. Model value set to ${window.currentSelectedModelValue}.`);
-
-                    this.toggleApiUrlField(newProviderId);
-
-                    this.fetchAndPopulateModels(true) // bypassCache = true for provider change
-                        .then(() => {
-                            console.log("UiHandlers: Saving settings after provider change and model fetch.");
-                            this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
-                        })
-                        .catch(err => {
-                            console.error("UiHandlers: Error during model fetch after provider change:", err);
-                            this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
-                        });
+                if (providerChanged) {
+                    this.toggleApiUrlField(window.currentSelectedProviderValue);
+                    this.fetchAndPopulateModels(true).then(() => {
+                        this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
+                    }).catch(err => console.error("Error fetching models after provider change:", err));
                 } else {
-                    // Provider not changed, but a click happened. Save current state just in case.
-                    // This path might be redundant if no actual state changed.
                     this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
-                }
-
-                this.populateProviderOptions(); // Re-render provider list to update .selected-option class
-                if (this.elements.customProviderSelect) {
-                    this.elements.customProviderSelect.classList.remove('open');
                 }
             });
             this.elements.providerOptionsList.appendChild(li);
         });
     },
-
     toggleProviderDropdown: function(event) { /* ... as before ... */
         event.stopPropagation();
         if (this.elements.customModelSelect?.classList.contains('open')) this.elements.customModelSelect.classList.remove('open');
@@ -182,7 +128,7 @@ const UiHandlers = {
             this.elements.modelOptionsList.style.display = 'block';
         }
     },
-    populateModelOptions: function(modelsToDisplay) { /* ... as before, using this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements)) ... */
+    populateModelOptions: function(modelsToDisplay) { /* ... as before ... */
         if (!this.elements.modelOptionsList || !this.elements.selectedModelNameSpan || !this.elements.modelEmptyMessage || !this.elements.embeddedModelSearchInput) {
             console.error("Model dropdown UI elements not found for populateModelOptions."); return;
         }
@@ -273,8 +219,7 @@ const UiHandlers = {
         setTimeout(() => tooltip.classList.add('visible'), 10);
         if (isClick) this.clickedTooltip = tooltip; else this.hoveredTooltip = tooltip;
     },
-
-    initApiParamsToggles: function() {
+    initApiParamsToggles: function() { /* ... as before ... */
         if (this.elements.apiParamsTab) {
             const toggleSwitches = this.elements.apiParamsTab.querySelectorAll('.toggle-switch input[type="checkbox"]');
             toggleSwitches.forEach(checkbox => {
@@ -287,10 +232,17 @@ const UiHandlers = {
             });
         }
     },
-
-    applySettingsToDOM: function(settingsToApply) { /* ... as before, with refined provider settings application ... */
+    initStreamToggle: function() { /* ... as before ... */
+        if (!this.elements.streamToggleCheckbox) {
+            console.warn("Stream toggle checkbox not found for initialization."); return;
+        }
+        this.elements.streamToggleCheckbox.addEventListener('change', () => {
+            console.log("Stream toggle changed:", this.elements.streamToggleCheckbox.checked);
+            this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
+        });
+    },
+    applySettingsToDOM: function(settingsToApply) { /* ... as before ... */
         console.log("UiHandlers: Applying settings to DOM:", settingsToApply);
-
         let activeProviderId = settingsToApply.lastActiveProvider || this.config.DEFAULT_SETTINGS.lastActiveProvider;
         if (!this.config.predefinedProviderOptions.some(p => p.value === activeProviderId)) {
             console.warn(`Last active provider "${activeProviderId}" is not valid. Falling back to default.`);
@@ -298,22 +250,19 @@ const UiHandlers = {
         }
         window.currentSelectedProviderValue = activeProviderId;
         console.log(`UiHandlers: Current provider set to: ${window.currentSelectedProviderValue}`);
-
         let currentProviderApiSettings = JSON.parse(JSON.stringify(this.config.DEFAULT_SETTINGS.apiSettings[window.currentSelectedProviderValue] || { apiKey: '', selectedModelValue: null }));
         if (settingsToApply.apiSettings && settingsToApply.apiSettings[window.currentSelectedProviderValue]) {
             const loadedProviderSettings = settingsToApply.apiSettings[window.currentSelectedProviderValue];
             currentProviderApiSettings.apiKey = loadedProviderSettings.apiKey ?? currentProviderApiSettings.apiKey;
-            if (currentProviderApiSettings.hasOwnProperty('apiUrl')) { // Only apply if default for this provider type has it
+            if (currentProviderApiSettings.hasOwnProperty('apiUrl')) {
                 currentProviderApiSettings.apiUrl = loadedProviderSettings.apiUrl ?? currentProviderApiSettings.apiUrl;
             }
-             // Ensure selectedModelValue is taken from loaded if present, even if it's null
             if (loadedProviderSettings.hasOwnProperty('selectedModelValue')) {
                 currentProviderApiSettings.selectedModelValue = loadedProviderSettings.selectedModelValue;
-            } else { // If not in loaded, take from default for this provider
+            } else {
                  currentProviderApiSettings.selectedModelValue = (this.config.DEFAULT_SETTINGS.apiSettings[window.currentSelectedProviderValue] || {}).selectedModelValue;
             }
         }
-
         if (this.elements.apiKeyInput) this.elements.apiKeyInput.value = currentProviderApiSettings.apiKey;
         if (this.elements.apiUrlInput) {
             if (currentProviderApiSettings.hasOwnProperty('apiUrl')) {
@@ -323,16 +272,13 @@ const UiHandlers = {
             }
         }
         this.toggleApiUrlField(window.currentSelectedProviderValue);
-
-        window.currentSelectedModelValue = currentProviderApiSettings.selectedModelValue; // This can be null
+        window.currentSelectedModelValue = currentProviderApiSettings.selectedModelValue;
         console.log(`UiHandlers: Current model value set to: ${window.currentSelectedModelValue}`);
-
         if (this.elements.selectedProviderNameSpan) {
             const providerOption = this.config.predefinedProviderOptions.find(p => p.value === window.currentSelectedProviderValue);
             this.elements.selectedProviderNameSpan.textContent = providerOption ? providerOption.text : 'Select Provider';
         }
         this.populateProviderOptions();
-
         if (this.elements.selectedModelNameSpan) {
             if (window.currentSelectedModelValue) {
                 this.elements.selectedModelNameSpan.textContent = `Saved: ${String(window.currentSelectedModelValue).substring(0,20)}...`;
@@ -340,7 +286,9 @@ const UiHandlers = {
                 this.elements.selectedModelNameSpan.textContent = this.config.predefinedModelOptions[0]?.text || 'Select a model...';
             }
         }
-
+        if (this.elements.streamToggleCheckbox) {
+            this.elements.streamToggleCheckbox.checked = settingsToApply.hasOwnProperty('enableStreaming') ? settingsToApply.enableStreaming : this.config.DEFAULT_SETTINGS.enableStreaming;
+        }
         const apiParametersToApply = settingsToApply.apiParameters || this.config.DEFAULT_SETTINGS.apiParameters;
         if (apiParametersToApply && this.elements.apiParamsTab) {
             for (const paramId in this.config.DEFAULT_SETTINGS.apiParameters) {
@@ -352,18 +300,14 @@ const UiHandlers = {
                     const previousCheckedState = toggleCheckbox.checked;
                     toggleCheckbox.checked = paramSettings.enabled;
                     if(inputElement) inputElement.disabled = !toggleCheckbox.checked;
-                    // Only dispatch if the programmatic change actually altered the state
-                    // This prevents saveSettings from being called if loaded state matched existing DOM state
                     if (previousCheckedState !== toggleCheckbox.checked) {
-                        const changeEvent = new Event('change', { bubbles: true });
-                        toggleCheckbox.dispatchEvent(changeEvent);
+                        // Listeners set in initApiParamsToggles will handle saving.
                     }
                 }
             }
         }
         console.log("UiHandlers: Settings applied to DOM.");
     },
-
     adjustTextareaHeight: function(textarea) { /* ... as before ... */
         if (!textarea) return;
         textarea.style.height = 'auto';
@@ -375,8 +319,7 @@ const UiHandlers = {
              textarea.style.overflowY = 'hidden';
         }
     },
-
-    fetchAndPopulateModels: async function(bypassCache = false) { /* ... as before, using this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements)) ... */
+    fetchAndPopulateModels: async function(bypassCache = false) { /* ... as before ... */
         if (this._isFetchingModels) {
             console.log("Model fetch already in progress."); return;
         }
@@ -386,23 +329,19 @@ const UiHandlers = {
         const apiUrl = this.elements.apiUrlInput?.value.trim();
         let loadingMessage = "Loading models...";
         let canFetch = true;
-
         if (provider === 'openai') {
             if (!apiKey || !apiUrl) { loadingMessage = "API key and URL required."; canFetch = false; }
         } else if (provider === 'googleai') {
             if (!apiKey) { loadingMessage = "API key required."; canFetch = false; }
         } else { loadingMessage = `Provider "${provider || 'None'}" not supported.`; canFetch = false; }
-
         this.showModelLoading(true, loadingMessage);
         if (!canFetch) {
             this._currentProviderModelList = []; this.populateModelOptions();
             this._isFetchingModels = false; return;
         }
-
         let cacheKey = `modelsCache_${provider}`;
         if (provider === 'openai') cacheKey = `modelsCache_openai_${apiUrl}_${apiKey}`;
         else if (provider === 'googleai') cacheKey = `modelsCache_googleai_${apiKey}`;
-
         if (!bypassCache) {
             try {
                 const cachedModelsData = sessionStorage.getItem(cacheKey);
@@ -411,14 +350,14 @@ const UiHandlers = {
                     const parsedData = JSON.parse(cachedModelsData);
                     if (parsedData && Array.isArray(parsedData.models)) {
                         this._currentProviderModelList = parsedData.models;
-                        const savedModelValue = window.currentSelectedModelValue; // This is the globally set one
+                        const savedModelValue = window.currentSelectedModelValue;
                         let modelToSelect = null;
                         if (savedModelValue && this._currentProviderModelList.some(m => m.id === savedModelValue)) {
                             modelToSelect = savedModelValue;
                         } else if (this._currentProviderModelList.length > 0) {
                             modelToSelect = this._currentProviderModelList[0].id;
                         }
-                        window.currentSelectedModelValue = modelToSelect; // Update global state
+                        window.currentSelectedModelValue = modelToSelect;
                         this.populateModelOptions();
                         if (this.settingsManager && (savedModelValue !== window.currentSelectedModelValue)) {
                             this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
@@ -428,18 +367,15 @@ const UiHandlers = {
                 }
             } catch (e) { console.error("Error reading from model cache:", e); sessionStorage.removeItem(cacheKey); }
         } else { console.log("Bypassing model cache for refresh."); }
-
         let apiResult = { models: [], error: `Model fetching not supported for provider: ${provider || 'None'}.` };
         try {
             if (provider === 'openai') apiResult = await this.apiService.fetchOpenAIModels(apiKey, apiUrl);
             else if (provider === 'googleai') apiResult = await this.apiService.fetchGoogleAIModels(apiKey);
         } catch (error) { console.error("Error calling ApiService:", error); apiResult.error = error.message || "Failed to call model API."; }
         finally { this.showModelLoading(false); this._isFetchingModels = false; }
-
         this._currentProviderModelList = apiResult.models || [];
         let modelSelectionChanged = false;
         const previouslySelectedValue = window.currentSelectedModelValue;
-
         if (apiResult.error) {
             console.error(`Error fetching models for ${provider}:`, apiResult.error);
             window.currentSelectedModelValue = null;
@@ -466,6 +402,189 @@ const UiHandlers = {
         }
         if (modelSelectionChanged) {
             this.settingsManager.saveSettings(this.settingsManager.getCurrentSettings(this.elements));
+        }
+    },
+
+    // --- Chat UI Message Handling ---
+    _createMessageElement: function(sender) {
+        const messageDiv = document.createElement('div');
+        messageDiv.classList.add('message');
+        messageDiv.classList.add(sender === 'user' ? 'user-message' : 'ai-message');
+        if (sender === 'system' || sender === 'error') {
+            messageDiv.classList.remove('ai-message');
+            messageDiv.classList.add('system-message');
+            if (sender === 'error') messageDiv.classList.add('error-message-chat');
+        }
+        return messageDiv;
+    },
+
+    _renderMarkdown: function(markdownContent) {
+        if (typeof marked === 'undefined') {
+            console.warn("Marked.js library is not loaded. Displaying raw text.");
+            const tempDiv = document.createElement('div');
+            tempDiv.textContent = markdownContent;
+            return tempDiv.innerHTML;
+        }
+        return marked.parse(markdownContent.trim());
+    },
+
+    displayMessage: function(content, sender, messageId = null) {
+        if (!this.elements.messageDisplayArea) {
+            console.error("Message display area not found.");
+            return null;
+        }
+        let messageElement;
+        let contentWrapper;
+        let isNewMessage = false;
+
+        if (messageId && (messageElement = document.getElementById(messageId))) {
+            contentWrapper = messageElement.querySelector('.message-content');
+            if (!contentWrapper) {
+                console.error("Could not find content wrapper for existing message:", messageId);
+                return messageElement;
+            }
+        } else {
+            isNewMessage = true;
+            messageElement = this._createMessageElement(sender);
+            if (messageId) messageElement.id = messageId;
+            contentWrapper = document.createElement('div');
+            contentWrapper.className = 'message-content';
+            messageElement.appendChild(contentWrapper);
+        }
+
+        const loadingDots = contentWrapper.querySelector('.loading-dots');
+        if (loadingDots) loadingDots.remove();
+
+        if (sender === 'user' || sender === 'error' || sender === 'system') {
+            contentWrapper.textContent = content;
+        } else {
+            contentWrapper.innerHTML = this._renderMarkdown(content);
+        }
+
+        if (isNewMessage) {
+            const timestamp = document.createElement('span');
+            timestamp.className = 'timestamp';
+            timestamp.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            messageElement.appendChild(timestamp);
+            this.elements.messageDisplayArea.appendChild(messageElement);
+        } else {
+            if (sender === 'ai' && !contentWrapper.querySelector('.loading-dots')) {
+                let timestampElement = messageElement.querySelector('.timestamp');
+                if (!timestampElement) {
+                    const timestamp = document.createElement('span');
+                    timestamp.className = 'timestamp';
+                    timestamp.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    messageElement.appendChild(timestamp);
+                }
+            }
+        }
+        this.elements.messageDisplayArea.scrollTop = this.elements.messageDisplayArea.scrollHeight;
+        return messageElement;
+    },
+
+    addUserMessageToChat: function(messageText) {
+        if (!messageText.trim() || !this.elements.messageDisplayArea) return;
+        this.displayMessage(messageText.trim(), 'user');
+    },
+
+    addAiResponsePlaceholder: function() {
+        if (!this.elements.messageDisplayArea) return null;
+        const placeholderId = `ai-msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+        const messageElement = this._createMessageElement('ai');
+        messageElement.id = placeholderId;
+        const contentWrapper = document.createElement('div');
+        contentWrapper.className = 'message-content';
+        contentWrapper.innerHTML = '<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span>';
+        messageElement.appendChild(contentWrapper);
+        this.elements.messageDisplayArea.appendChild(messageElement);
+        this.elements.messageDisplayArea.scrollTop = this.elements.messageDisplayArea.scrollHeight;
+        return messageElement;
+    },
+
+    displayErrorMessageInChat: function(errorMessageText) {
+        this.displayMessage(`Error: ${errorMessageText}`, 'error');
+    },
+
+    // --- Main Send Message Orchestration ---
+    _getMessageHistoryFromDOM: function(limit = 10) {
+        const history = [];
+        if (!this.elements.messageDisplayArea) return history;
+
+        const messages = this.elements.messageDisplayArea.querySelectorAll('.message');
+        const startIndex = Math.max(0, messages.length - limit);
+
+        for (let i = startIndex; i < messages.length; i++) {
+            const msgElement = messages[i];
+            if (msgElement.id && msgElement.id.startsWith('ai-msg-') && msgElement.querySelector('.loading-dots')) {
+                continue; // Skip active AI placeholders
+            }
+            const contentWrapper = msgElement.querySelector('.message-content');
+            if (contentWrapper) {
+                let role = 'user';
+                let content = contentWrapper.textContent || '';
+                if (msgElement.classList.contains('ai-message')) {
+                    role = 'assistant';
+                    // For history, ideally use raw markdown if stored, else textContent of rendered HTML
+                    // For now, textContent is used, which is a simplification.
+                }
+                if (content.trim()) {
+                     history.push({ role: role, content: content.trim() });
+                }
+            }
+        }
+        return history;
+    },
+
+    handleSendMessage: async function() {
+        if (!this.elements.messageInput || !this.settingsManager || !this.apiService) {
+            console.error("Cannot send message, required components missing.");
+            this.displayErrorMessageInChat("Application error: Cannot send message. Required components missing.");
+            return;
+        }
+
+        const messageText = this.elements.messageInput.value.trim();
+        if (!messageText) return;
+
+        this.addUserMessageToChat(messageText);
+        this.elements.messageInput.value = '';
+        this.adjustTextareaHeight(this.elements.messageInput); // Use the helper
+
+        const aiPlaceholderElement = this.addAiResponsePlaceholder();
+        if (!aiPlaceholderElement) return;
+
+        const currentSettingsObject = this.settingsManager.getCurrentSettings(this.elements);
+        const provider = currentSettingsObject.lastActiveProvider;
+        const streamEnabled = currentSettingsObject.enableStreaming;
+
+        let messageHistory = this._getMessageHistoryFromDOM(10);
+
+        console.log(`Sending message to ${provider} with streaming ${streamEnabled ? 'enabled' : 'disabled'}. History length: ${messageHistory.length}`);
+        console.log("Settings for API call:", currentSettingsObject);
+
+        try {
+            // For now, only non-streaming is implemented in ApiService.sendMessage
+            if (streamEnabled) {
+                console.warn("Streaming is enabled in settings, but current implementation only supports non-streaming via ApiService.sendMessage. Sending non-streaming request.");
+                // When streaming is implemented, this path will change significantly.
+            }
+
+            const result = await this.apiService.sendMessage(provider, currentSettingsObject, messageHistory);
+
+            if (!result) throw new Error("API service returned an undefined result.");
+
+            if (result.error) {
+                if (aiPlaceholderElement) aiPlaceholderElement.remove();
+                this.displayErrorMessageInChat(result.error);
+            } else if (result.content !== null && typeof result.content !== 'undefined') {
+                this.displayMessage(result.content, 'ai', aiPlaceholderElement.id);
+            } else {
+                if (aiPlaceholderElement) aiPlaceholderElement.remove();
+                this.displayErrorMessageInChat("Received no content from the AI.");
+            }
+        } catch (e) {
+            console.error("Error in handleSendMessage:", e);
+            if (aiPlaceholderElement) aiPlaceholderElement.remove();
+            this.displayErrorMessageInChat(`Client-side error: ${e.message}`);
         }
     }
 };

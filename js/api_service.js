@@ -112,21 +112,30 @@ const ApiService = {
     },
 
     sendMessage: async function(provider, settings, messages) {
-        console.log(`ApiService.sendMessage called for provider: ${provider}`);
-        // console.log("Settings received by sendMessage:", settings); // Verbose
-        // console.log("Messages received by sendMessage:", messages); // Verbose
+        console.log(`[DEBUG] ApiService.sendMessage called for provider: ${provider}`);
+        console.log("[DEBUG] ApiService.sendMessage - received full settings object:", JSON.stringify(settings, null, 2));
+
+        // Get the settings specific to the current provider
+        const providerSettings = settings.apiSettings?.[provider];
+
+        if (!providerSettings) {
+            console.error(`[DEBUG] ApiService.sendMessage - No API settings found for provider: ${provider}`);
+            return { content: null, error: `Configuration error: API settings for provider '${provider}' are missing.` };
+        }
 
         if (provider === 'openai') {
-            const apiKey = settings.apiSettings?.apiKey;
-            const baseUrl = settings.apiSettings?.apiUrl;
-            const modelId = settings.apiSettings?.selectedModelValue;
+            console.log("[DEBUG] ApiService.sendMessage - OpenAI branch entered.");
+            const apiKey = providerSettings.apiKey;
+            const baseUrl = providerSettings.apiUrl;
+            const modelId = providerSettings.selectedModelValue;
+
+            console.log("[DEBUG] ApiService.sendMessage - OpenAI - Extracted apiKey:", apiKey ? "Present" : "MISSING/Empty", `(${apiKey})`);
+            console.log("[DEBUG] ApiService.sendMessage - OpenAI - Extracted baseUrl:", baseUrl ? "Present" : "MISSING/Empty", `(${baseUrl})`);
+            console.log("[DEBUG] ApiService.sendMessage - OpenAI - Extracted modelId:", modelId ? "Present" : "MISSING/Empty", `(${modelId})`);
 
             if (!apiKey || !baseUrl || !modelId) {
-                const missing = [];
-                if (!apiKey) missing.push("API key");
-                if (!baseUrl) missing.push("API URL");
-                if (!modelId) missing.push("model");
-                return { content: null, error: `OpenAI configuration error: ${missing.join(', ')} missing.` };
+                console.error("[DEBUG] ApiService.sendMessage - OpenAI - Failing validation. One or more required fields missing.");
+                return { content: null, error: "OpenAI configuration error: API key, API URL, or model missing." };
             }
 
             let endpoint = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
@@ -135,7 +144,7 @@ const ApiService = {
             } else if (endpoint.endsWith('/v1/')) {
                  endpoint += 'chat/completions';
             } else {
-                console.warn(`OpenAI API URL "${baseUrl}" does not strictly end with /v1. Appending /v1/chat/completions. Please ensure your API URL is the base of the v1 API (e.g., https://api.openai.com/v1).`);
+                console.warn(`OpenAI API URL "${baseUrl}" does not strictly end with /v1. Appending /v1/chat/completions.`);
                 endpoint += '/v1/chat/completions';
             }
             // console.log(`Constructed OpenAI chat endpoint: ${endpoint}`);
@@ -143,7 +152,7 @@ const ApiService = {
             const requestBody = {
                 model: modelId,
                 messages: messages,
-                stream: false // For non-streaming
+                stream: settings.enableStreaming || false // Get from top-level settings
             };
 
             if (settings.apiParameters) {
@@ -160,7 +169,7 @@ const ApiService = {
                 }
             }
 
-            // console.log("OpenAI request body:", JSON.stringify(requestBody, null, 2));
+            console.log("[DEBUG] OpenAI request body for sendMessage:", JSON.stringify(requestBody, null, 2));
             try {
                 const response = await fetch(endpoint, {
                     method: 'POST',
@@ -170,10 +179,8 @@ const ApiService = {
                     },
                     body: JSON.stringify(requestBody)
                 });
-
                 if (!response.ok) {
-                    let errorDetail = response.statusText;
-                    try { const errorData = await response.json(); errorDetail = errorData?.error?.message || errorData?.message || response.statusText; } catch (e) {}
+                    let errorDetail = response.statusText; try { const errorData = await response.json(); errorDetail = errorData?.error?.message || errorData?.message || response.statusText; } catch (e) {}
                     console.error(`Error sending message to OpenAI: ${response.status}`, errorDetail);
                     return { content: null, error: `API request failed: ${response.status} ${errorDetail}` };
                 }
@@ -181,8 +188,8 @@ const ApiService = {
                 const aiContent = data.choices?.[0]?.message?.content;
                 if (typeof aiContent === 'string') return { content: aiContent.trim(), error: null };
                 else {
-                    console.error("Unexpected response format from OpenAI chat:", data);
-                    return { content: null, error: "Unexpected response format from API." };
+                     console.error("Unexpected response format from OpenAI chat:", data);
+                     return { content: null, error: "Unexpected response format from API." };
                 }
             } catch (error) {
                 console.error("Network or other error sending message to OpenAI:", error);
@@ -190,20 +197,20 @@ const ApiService = {
             }
 
         } else if (provider === 'googleai') {
-            const apiKey = settings.apiSettings?.apiKey;
-            let modelApiName = settings.apiSettings?.selectedModelValue; // Expected: "models/gemini-pro"
+            console.log("[DEBUG] ApiService.sendMessage - GoogleAI branch entered.");
+            const apiKey = providerSettings.apiKey;
+            const modelApiName = providerSettings.selectedModelValue;
+
+            console.log("[DEBUG] ApiService.sendMessage - GoogleAI - Extracted apiKey:", apiKey ? "Present" : "MISSING/Empty", `(${apiKey})`);
+            console.log("[DEBUG] ApiService.sendMessage - GoogleAI - Extracted modelId:", modelApiName ? "Present" : "MISSING/Empty", `(${modelApiName})`);
 
             if (!apiKey || !modelApiName) {
+                console.error("[DEBUG] ApiService.sendMessage - GoogleAI - Failing validation. API key or model missing.");
                 return { content: null, error: "Google AI API key or model not configured." };
             }
 
-            // Ensure modelApiName for endpoint construction doesn't start with "models/" if it's already there.
-            // The generateContent endpoint is POST /v1beta/models/{model}:generateContent
-            // or POST /v1beta/{model_path}:generateContent if model_path is "models/modelName"
-            // The model ID from listing is "models/gemini-1.0-pro", "models/text-bison-001", etc.
-            // So the full modelApiName is directly usable.
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/${modelApiName}:generateContent?key=${apiKey}`;
-            console.log(`Constructed Google AI chat endpoint: ${endpoint}`);
+            // console.log(`Constructed Google AI chat endpoint: ${endpoint}`);
 
             const googleMessages = messages.map(msg => ({
                 role: msg.role === 'assistant' ? 'model' : 'user',
@@ -229,31 +236,26 @@ const ApiService = {
                 contents: googleMessages,
                 generationConfig: generationConfig
             };
+             if (settings.enableStreaming) {
+                console.warn("[DEBUG] ApiService.sendMessage - GoogleAI: stream toggle is on, but current GoogleAI implementation is non-streaming. Will proceed as non-streaming.");
+            }
 
-            console.log("Google AI request body:", JSON.stringify(requestBody, null, 2));
-
+            console.log("[DEBUG] Google AI request body for sendMessage:", JSON.stringify(requestBody, null, 2));
             try {
                 const response = await fetch(endpoint, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(requestBody)
                 });
-
                 if (!response.ok) {
-                    let errorDetail = response.statusText;
-                    try { const errorData = await response.json(); errorDetail = errorData?.error?.message || errorData?.message || response.statusText; } catch (e) {}
+                    let errorDetail = response.statusText; try { const errorData = await response.json(); errorDetail = errorData?.error?.message || errorData?.message || response.statusText; } catch (e) {}
                     console.error(`Error sending message to Google AI: ${response.status}`, errorDetail);
                     return { content: null, error: `API request failed: ${response.status} ${errorDetail}` };
                 }
-
                 const data = await response.json();
                 const aiContent = data.candidates?.[0]?.content?.parts?.[0]?.text;
-
-                if (typeof aiContent === 'string') {
-                    return { content: aiContent.trim(), error: null };
-                } else {
+                if (typeof aiContent === 'string') return { content: aiContent.trim(), error: null };
+                else {
                     if (data.promptFeedback?.blockReason) {
                          console.error("Google AI content blocked:", data.promptFeedback.blockReason, data.promptFeedback);
                          return { content: null, error: `Content blocked by API: ${data.promptFeedback.blockReason}. Check safety settings or prompt.`};
@@ -267,7 +269,7 @@ const ApiService = {
             }
 
         } else {
-            console.error(`Unknown provider for sendMessage: ${provider}`);
+            console.error(`[DEBUG] ApiService.sendMessage - Unknown provider: ${provider}`);
             return { content: null, error: `Unknown provider: ${provider}` };
         }
     }

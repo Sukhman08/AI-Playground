@@ -406,7 +406,7 @@ const UiHandlers = {
     },
 
     // --- Chat UI Message Handling ---
-    _createMessageElement: function(sender) {
+    _createMessageElement: function(sender) { /* ... as before ... */
         const messageDiv = document.createElement('div');
         messageDiv.classList.add('message');
         messageDiv.classList.add(sender === 'user' ? 'user-message' : 'ai-message');
@@ -417,8 +417,7 @@ const UiHandlers = {
         }
         return messageDiv;
     },
-
-    _renderMarkdown: function(markdownContent) {
+    _renderMarkdown: function(markdownContent) { /* ... as before ... */
         if (typeof marked === 'undefined') {
             console.warn("Marked.js library is not loaded. Displaying raw text.");
             const tempDiv = document.createElement('div');
@@ -427,43 +426,26 @@ const UiHandlers = {
         }
         return marked.parse(markdownContent.trim());
     },
-
-    displayMessage: function(content, sender, messageId = null) {
+    displayMessage: function(content, sender, messageId = null) { /* ... as before ... */
         if (!this.elements.messageDisplayArea) {
-            console.error("Message display area not found.");
-            return null;
+            console.error("Message display area not found."); return null;
         }
-        let messageElement;
-        let contentWrapper;
-        let isNewMessage = false;
-
+        let messageElement; let contentWrapper; let isNewMessage = false;
         if (messageId && (messageElement = document.getElementById(messageId))) {
             contentWrapper = messageElement.querySelector('.message-content');
-            if (!contentWrapper) {
-                console.error("Could not find content wrapper for existing message:", messageId);
-                return messageElement;
-            }
+            if (!contentWrapper) { console.error("Could not find content wrapper for existing message:", messageId); return messageElement; }
         } else {
-            isNewMessage = true;
-            messageElement = this._createMessageElement(sender);
+            isNewMessage = true; messageElement = this._createMessageElement(sender);
             if (messageId) messageElement.id = messageId;
-            contentWrapper = document.createElement('div');
-            contentWrapper.className = 'message-content';
+            contentWrapper = document.createElement('div'); contentWrapper.className = 'message-content';
             messageElement.appendChild(contentWrapper);
         }
-
         const loadingDots = contentWrapper.querySelector('.loading-dots');
         if (loadingDots) loadingDots.remove();
-
-        if (sender === 'user' || sender === 'error' || sender === 'system') {
-            contentWrapper.textContent = content;
-        } else {
-            contentWrapper.innerHTML = this._renderMarkdown(content);
-        }
-
+        if (sender === 'user' || sender === 'error' || sender === 'system') contentWrapper.textContent = content;
+        else contentWrapper.innerHTML = this._renderMarkdown(content);
         if (isNewMessage) {
-            const timestamp = document.createElement('span');
-            timestamp.className = 'timestamp';
+            const timestamp = document.createElement('span'); timestamp.className = 'timestamp';
             timestamp.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             messageElement.appendChild(timestamp);
             this.elements.messageDisplayArea.appendChild(messageElement);
@@ -471,8 +453,7 @@ const UiHandlers = {
             if (sender === 'ai' && !contentWrapper.querySelector('.loading-dots')) {
                 let timestampElement = messageElement.querySelector('.timestamp');
                 if (!timestampElement) {
-                    const timestamp = document.createElement('span');
-                    timestamp.className = 'timestamp';
+                    const timestamp = document.createElement('span'); timestamp.className = 'timestamp';
                     timestamp.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                     messageElement.appendChild(timestamp);
                 }
@@ -481,13 +462,11 @@ const UiHandlers = {
         this.elements.messageDisplayArea.scrollTop = this.elements.messageDisplayArea.scrollHeight;
         return messageElement;
     },
-
-    addUserMessageToChat: function(messageText) {
+    addUserMessageToChat: function(messageText) { /* ... as before ... */
         if (!messageText.trim() || !this.elements.messageDisplayArea) return;
         this.displayMessage(messageText.trim(), 'user');
     },
-
-    addAiResponsePlaceholder: function() {
+    addAiResponsePlaceholder: function() { /* ... as before ... */
         if (!this.elements.messageDisplayArea) return null;
         const placeholderId = `ai-msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
         const messageElement = this._createMessageElement('ai');
@@ -500,12 +479,10 @@ const UiHandlers = {
         this.elements.messageDisplayArea.scrollTop = this.elements.messageDisplayArea.scrollHeight;
         return messageElement;
     },
-
-    displayErrorMessageInChat: function(errorMessageText) {
+    displayErrorMessageInChat: function(errorMessageText) { /* ... as before ... */
         this.displayMessage(`Error: ${errorMessageText}`, 'error');
     },
 
-    // --- Main Send Message Orchestration ---
     _getMessageHistoryFromDOM: function(limit = 10) {
         const history = [];
         if (!this.elements.messageDisplayArea) return history;
@@ -516,7 +493,7 @@ const UiHandlers = {
         for (let i = startIndex; i < messages.length; i++) {
             const msgElement = messages[i];
             if (msgElement.id && msgElement.id.startsWith('ai-msg-') && msgElement.querySelector('.loading-dots')) {
-                continue; // Skip active AI placeholders
+                continue;
             }
             const contentWrapper = msgElement.querySelector('.message-content');
             if (contentWrapper) {
@@ -524,8 +501,6 @@ const UiHandlers = {
                 let content = contentWrapper.textContent || '';
                 if (msgElement.classList.contains('ai-message')) {
                     role = 'assistant';
-                    // For history, ideally use raw markdown if stored, else textContent of rendered HTML
-                    // For now, textContent is used, which is a simplification.
                 }
                 if (content.trim()) {
                      history.push({ role: role, content: content.trim() });
@@ -537,7 +512,7 @@ const UiHandlers = {
 
     handleSendMessage: async function() {
         if (!this.elements.messageInput || !this.settingsManager || !this.apiService) {
-            console.error("Cannot send message, required components missing.");
+            console.error("[DEBUG] handleSendMessage: Required components missing (messageInput, settingsManager, or apiService).");
             this.displayErrorMessageInChat("Application error: Cannot send message. Required components missing.");
             return;
         }
@@ -550,22 +525,49 @@ const UiHandlers = {
         this.adjustTextareaHeight(this.elements.messageInput); // Use the helper
 
         const aiPlaceholderElement = this.addAiResponsePlaceholder();
-        if (!aiPlaceholderElement) return;
+        if (!aiPlaceholderElement) {
+            this.displayErrorMessageInChat("Application error: Could not create AI response placeholder.");
+            return;
+        }
 
         const currentSettingsObject = this.settingsManager.getCurrentSettings(this.elements);
         const provider = currentSettingsObject.lastActiveProvider;
         const streamEnabled = currentSettingsObject.enableStreaming;
-
         let messageHistory = this._getMessageHistoryFromDOM(10);
 
+        // --- BEGIN ADDED LOGS ---
+        console.log("[DEBUG] handleSendMessage: currentSettingsObject received from SettingsManager:", JSON.stringify(currentSettingsObject, null, 2));
+        if (provider === 'openai') {
+            const openAiSettings = currentSettingsObject.apiSettings?.openai;
+            console.log("[DEBUG] handleSendMessage: OpenAI specific settings being used:", JSON.stringify(openAiSettings, null, 2));
+            if (!openAiSettings) {
+                console.error("[DEBUG] handleSendMessage: CRITICAL - OpenAI settings object is missing in currentSettingsObject.apiSettings!");
+            } else {
+                console.log("[DEBUG] handleSendMessage: OpenAI apiKey:", openAiSettings.apiKey ? "Present" : "MISSING!");
+                console.log("[DEBUG] handleSendMessage: OpenAI apiUrl:", openAiSettings.apiUrl ? "Present" : "MISSING!");
+                console.log("[DEBUG] handleSendMessage: OpenAI selectedModelValue:", openAiSettings.selectedModelValue ? "Present" : "MISSING!");
+            }
+        } else if (provider === 'googleai') {
+            const googleSettings = currentSettingsObject.apiSettings?.googleai;
+            console.log("[DEBUG] handleSendMessage: GoogleAI specific settings being used:", JSON.stringify(googleSettings, null, 2));
+             if (!googleSettings) {
+                console.error("[DEBUG] handleSendMessage: CRITICAL - GoogleAI settings object is missing in currentSettingsObject.apiSettings!");
+            } else {
+                console.log("[DEBUG] handleSendMessage: GoogleAI apiKey:", googleSettings.apiKey ? "Present" : "MISSING!");
+            }
+        }
+        console.log("[DEBUG] handleSendMessage: Provider for API call:", provider);
+        console.log("[DEBUG] handleSendMessage: Model for API call (from settings structure):", currentSettingsObject.apiSettings?.[provider]?.selectedModelValue);
+        console.log("[DEBUG] handleSendMessage: Message history for API call:", JSON.stringify(messageHistory, null, 2));
+        // --- END ADDED LOGS ---
+
         console.log(`Sending message to ${provider} with streaming ${streamEnabled ? 'enabled' : 'disabled'}. History length: ${messageHistory.length}`);
-        console.log("Settings for API call:", currentSettingsObject);
 
         try {
-            // For now, only non-streaming is implemented in ApiService.sendMessage
-            if (streamEnabled) {
-                console.warn("Streaming is enabled in settings, but current implementation only supports non-streaming via ApiService.sendMessage. Sending non-streaming request.");
+            if (streamEnabled) { // Placeholder for future streaming implementation
+                console.warn("Streaming is enabled in settings, but actual streaming call not implemented yet. Sending non-streaming for now.");
                 // When streaming is implemented, this path will change significantly.
+                // For now, it will fall through to the non-streaming logic below.
             }
 
             const result = await this.apiService.sendMessage(provider, currentSettingsObject, messageHistory);

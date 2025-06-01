@@ -39,13 +39,12 @@ const SettingsManager = {
             if (loadedUserSettings.hasOwnProperty('enableStreaming')) {
                 finalSettings.enableStreaming = loadedUserSettings.enableStreaming;
             }
-            // If not in loadedUserSettings, it will retain the value from DEFAULT_SETTINGS clone.
 
             if (loadedUserSettings.apiSettings && typeof loadedUserSettings.apiSettings === 'object') {
                 for (const providerId in loadedUserSettings.apiSettings) {
                     if (finalSettings.apiSettings.hasOwnProperty(providerId)) {
                         const loadedProviderSettings = loadedUserSettings.apiSettings[providerId];
-                        const defaultProviderSettings = finalSettings.apiSettings[providerId]; // This is actually finalSettings' copy
+                        const defaultProviderSettings = finalSettings.apiSettings[providerId];
 
                         if (loadedProviderSettings.hasOwnProperty('apiKey')) {
                             defaultProviderSettings.apiKey = loadedProviderSettings.apiKey;
@@ -80,7 +79,6 @@ const SettingsManager = {
             }
         }
 
-        // Store the fully merged settings internally after loading
         this._currentAppSettings = JSON.parse(JSON.stringify(finalSettings));
 
         console.log("SettingsManager: Final settings to apply (after merge):", finalSettings);
@@ -88,69 +86,85 @@ const SettingsManager = {
     },
 
     getCurrentSettings: function(uiElements) {
-        // Start with a clone of the last known full settings state (or defaults if never loaded)
+        // --- BEGIN ADDED LOGS ---
+        console.log("[DEBUG] SettingsManager.getCurrentSettings called.");
+        console.log("[DEBUG] uiElements available:", uiElements ? 'Yes' : 'No');
+        if (uiElements) {
+            console.log("[DEBUG] uiElements.apiKeyInput value:", uiElements.apiKeyInput?.value);
+            console.log("[DEBUG] uiElements.apiUrlInput value:", uiElements.apiUrlInput?.value);
+            console.log("[DEBUG] uiElements.streamToggleCheckbox checked:", uiElements.streamToggleCheckbox?.checked);
+        }
+        console.log("[DEBUG] window.currentSelectedProviderValue:", window.currentSelectedProviderValue);
+        console.log("[DEBUG] window.currentSelectedModelValue:", window.currentSelectedModelValue);
+        // --- END ADDED LOGS ---
+
         let settingsToBuild = this._currentAppSettings ?
                                JSON.parse(JSON.stringify(this._currentAppSettings)) :
                                JSON.parse(JSON.stringify(window.DEFAULT_SETTINGS));
 
-        // Update lastActiveProvider from global state
         settingsToBuild.lastActiveProvider = window.currentSelectedProviderValue;
+        settingsToBuild.enableStreaming = uiElements.streamToggleCheckbox?.checked ?? false;
 
-        // Update enableStreaming from UI
-        settingsToBuild.enableStreaming = uiElements.streamToggleCheckbox?.checked ?? false; // Default to false if element not found
 
-        // Ensure the structure for the current provider exists in apiSettings
         if (!settingsToBuild.apiSettings[window.currentSelectedProviderValue]) {
-            // If this provider wasn't in defaults or loaded settings (e.g. a new provider added to config)
-            // Initialize it from default structure for that provider type if possible.
+            console.log(`[DEBUG] No existing apiSettings for provider ${window.currentSelectedProviderValue}, initializing from DEFAULT_SETTINGS.`);
             settingsToBuild.apiSettings[window.currentSelectedProviderValue] =
                 JSON.parse(JSON.stringify(window.DEFAULT_SETTINGS.apiSettings[window.currentSelectedProviderValue] ||
-                                         { apiKey: '', selectedModelValue: null })); // Basic fallback
-             // For OpenAI, ensure apiUrl is present if it was a new provider type not in defaults initially
+                                         { apiKey: '', selectedModelValue: null }));
             if (window.currentSelectedProviderValue === 'openai' && !settingsToBuild.apiSettings[window.currentSelectedProviderValue].hasOwnProperty('apiUrl')) {
                  settingsToBuild.apiSettings[window.currentSelectedProviderValue].apiUrl = window.DEFAULT_SETTINGS.apiSettings.openai.apiUrl;
             }
         }
 
-        // Update API settings for the CURRENTLY ACTIVE provider
         const activeProviderSettings = settingsToBuild.apiSettings[window.currentSelectedProviderValue];
+        // --- BEGIN ADDED LOGS for activeProviderSettings before assignment ---
+        console.log("[DEBUG] activeProviderSettings for provider '"+window.currentSelectedProviderValue+"' (before UI update):", JSON.parse(JSON.stringify(activeProviderSettings)));
+        // --- END ADDED LOGS ---
+
         activeProviderSettings.apiKey = uiElements.apiKeyInput?.value.trim() || '';
         if (activeProviderSettings.hasOwnProperty('apiUrl')) {
             activeProviderSettings.apiUrl = uiElements.apiUrlInput?.value.trim() || '';
         }
         activeProviderSettings.selectedModelValue = window.currentSelectedModelValue;
 
-        // Update API Parameters (this part is global, not provider-specific)
-        // settingsToBuild.apiParameters is already a clone of the last known state or defaults.
-        // We just need to update its values from the UI.
-        for (const paramId in window.DEFAULT_SETTINGS.apiParameters) {
-            if (settingsToBuild.apiParameters.hasOwnProperty(paramId)) { // Should always be true if initialized from defaults
-                const inputElement = document.getElementById(paramId);
-                const toggleCheckbox = document.getElementById(`enable-${paramId}`);
+        // --- BEGIN ADDED LOGS for activeProviderSettings after assignment ---
+        console.log("[DEBUG] activeProviderSettings for provider '"+window.currentSelectedProviderValue+"' (after UI update):", JSON.parse(JSON.stringify(activeProviderSettings)));
+        // --- END ADDED LOGS ---
 
-                let value = window.DEFAULT_SETTINGS.apiParameters[paramId].value; // Default
-                if (inputElement) {
-                    const parsedValue = parseFloat(inputElement.value);
-                    if (!isNaN(parsedValue)) {
-                        value = parsedValue;
-                    } else {
-                        console.warn(`SettingsManager: Could not parse float for ${paramId}, using default. Value was: ${inputElement.value}`);
-                    }
+        // Rebuild apiParameters from scratch based on current UI state
+        settingsToBuild.apiParameters = {};
+        for (const paramId in window.DEFAULT_SETTINGS.apiParameters) {
+            // uiElements might not contain direct references to each parameter input if they are many.
+            // It's common to get them by ID directly here or pass apiParamsTab from uiElements.
+            const inputElement = document.getElementById(paramId);
+            const toggleCheckbox = document.getElementById(`enable-${paramId}`);
+
+            let value = window.DEFAULT_SETTINGS.apiParameters[paramId].value;
+            if (inputElement) {
+                const parsedValue = parseFloat(inputElement.value);
+                if (!isNaN(parsedValue)) {
+                    value = parsedValue;
+                } else {
+                    console.warn(`SettingsManager: Could not parse float for ${paramId}, using default. Value was: ${inputElement.value}`);
                 }
-                settingsToBuild.apiParameters[paramId].value = value;
-                settingsToBuild.apiParameters[paramId].enabled = toggleCheckbox ? toggleCheckbox.checked : window.DEFAULT_SETTINGS.apiParameters[paramId].enabled;
             }
+            settingsToBuild.apiParameters[paramId] = {
+                value: value,
+                enabled: toggleCheckbox ? toggleCheckbox.checked : window.DEFAULT_SETTINGS.apiParameters[paramId].enabled
+            };
         }
 
+        // --- BEGIN ADDED LOGS for final object ---
+        console.log("[DEBUG] SettingsManager.getCurrentSettings returning:", JSON.parse(JSON.stringify(settingsToBuild))); // Using stringify without formatting for brevity in one line
+        // --- END ADDED LOGS ---
         return settingsToBuild;
     },
 
     saveSettings: function(settingsToSave) {
         console.log("SettingsManager: Saving settings:", settingsToSave);
-        // Ensure all top-level keys are present for a valid save
         if (!settingsToSave ||
             !settingsToSave.hasOwnProperty('lastActiveProvider') ||
-            !settingsToSave.hasOwnProperty('enableStreaming') || // Added check for enableStreaming
+            !settingsToSave.hasOwnProperty('enableStreaming') ||
             !settingsToSave.hasOwnProperty('apiSettings') ||
             !settingsToSave.hasOwnProperty('apiParameters')) {
             console.error("SettingsManager: Attempted to save invalid or incomplete settings object (missing top-level keys).", settingsToSave);
@@ -158,7 +172,6 @@ const SettingsManager = {
         }
         try {
             localStorage.setItem('aiPlaygroundUserSettings', JSON.stringify(settingsToSave));
-            // Update internal cache after successful save
             this._currentAppSettings = JSON.parse(JSON.stringify(settingsToSave));
             console.log("SettingsManager: Settings saved to localStorage and internal cache updated.");
         } catch (error) {

@@ -126,22 +126,6 @@ main {
     padding: 20px 0; /* Consistent with .container vertical padding */
 }
 
-footer {
-    background-color: var(--footer-bg-color);
-    text-align: center;
-    /* padding: 15px 0; Already handled by .container inside footer */
-    border-top: 1px solid var(--border-color);
-    margin-top: auto;
-}
-footer .container { /* Ensure footer container also has consistent padding */
-    padding: 15px 0;
-}
-
-footer p {
-    font-size: 0.9em;
-    color: var(--text-color);
-}
-
 /* Settings Dialog (Modal) */
 .modal {
     position: fixed;

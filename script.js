@@ -9,11 +9,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const apiUrlGroup = document.getElementById('api-url-group');
 
     // --- Settings Dialog ---
-    // Open dialog
+    console.log('Setting up settings dialog interaction...');
     if (settingsButton && settingsDialog) {
+        console.log('Settings button and dialog found:', settingsButton, settingsDialog);
         settingsButton.addEventListener('click', () => {
+            console.log('Settings button clicked!');
             settingsDialog.classList.add('active');
+            console.log('Dialog active class added. Current classes:', settingsDialog.className);
         });
+    } else {
+        console.error('Settings button or dialog not found!', settingsButton, settingsDialog);
     }
 
     // --- Theme Switching ---
@@ -64,15 +69,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Close dialog with button
     if (closeSettingsDialogButton && settingsDialog) {
+        console.log('Close button found:', closeSettingsDialogButton);
         closeSettingsDialogButton.addEventListener('click', () => {
+            console.log('Close button clicked!');
             settingsDialog.classList.remove('active');
+            console.log('Dialog active class removed. Current classes:', settingsDialog.className);
         });
+    } else {
+        console.error('Close button for settings dialog not found!', closeSettingsDialogButton);
     }
 
     // Close dialog on outside click
     window.addEventListener('click', (event) => {
-        if (event.target === settingsDialog) { // Check if the click is on the modal backdrop
-            if (settingsDialog) settingsDialog.classList.remove('active');
+        // console.log('Window click detected. Target:', event.target); // Can be very noisy
+        if (event.target === settingsDialog) {
+            console.log('Clicked outside modal content (on backdrop).');
+            if (settingsDialog) {
+                settingsDialog.classList.remove('active');
+                console.log('Dialog active class removed due to outside click. Current classes:', settingsDialog.className);
+            }
         }
     });
 

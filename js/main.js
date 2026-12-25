@@ -3,10 +3,27 @@
 // Depends on config.js, api_service.js, settings_manager.js, ui_handlers.js (loaded in that order).
 
 document.addEventListener('DOMContentLoaded', () => {
-    console.log("AI Playground Initializing...");
+    function debounce(fn, delayMs) {
+        let timerId = null;
+        const debounced = (...args) => {
+            if (timerId !== null) clearTimeout(timerId);
+            timerId = setTimeout(() => {
+                timerId = null;
+                fn(...args);
+            }, delayMs);
+        };
+        debounced.cancel = () => {
+            if (timerId !== null) {
+                clearTimeout(timerId);
+                timerId = null;
+            }
+        };
+        return debounced;
+    }
 
     // --- DOM Element Selection ---
     const uiElements = {
+        clearChatButton: document.getElementById('clear-chat-button'),
         settingsButton: document.getElementById('settings-button'),
         settingsDialog: document.getElementById('settings-dialog'),
         closeSettingsDialogButton: document.getElementById('close-settings-dialog'),
@@ -30,27 +47,27 @@ document.addEventListener('DOMContentLoaded', () => {
         refreshModelsButton: document.getElementById('refresh-models-button'),
 
         apiParamsTab: document.getElementById('api-params-tab'),
+        providerParamsNote: document.getElementById('provider-params-note'),
         resetParamsButton: document.getElementById('reset-params-button'),
         helpIcons: document.querySelectorAll('.help-icon'),
 
         themeToggleButton: document.getElementById('theme-toggle-button'),
         messageInput: document.getElementById('message-input'),
-        sendButton: document.getElementById('send-button'), // Added sendButton
-        streamToggleCheckbox: document.getElementById('stream-toggle-checkbox')
+        sendButton: document.getElementById('send-button'),
+        streamToggleCheckbox: document.getElementById('stream-toggle-checkbox'),
+        messageDisplayArea: document.getElementById('message-display-area')
     };
 
     if (uiElements.customModelSelect) {
         uiElements.modelOptionsList = uiElements.customModelSelect.querySelector('#model-options-list');
         uiElements.modelEmptyMessage = uiElements.customModelSelect.querySelector('#model-empty-message');
     }
-    // Add messageDisplayArea if UiHandlers needs it directly for chat functions
-    uiElements.messageDisplayArea = document.getElementById('message-display-area');
-
 
     // --- Initialize UI Handlers & Config ---
     const appConfig = {
         predefinedProviderOptions: window.predefinedProviderOptions,
         predefinedModelOptions: window.predefinedModelOptions,
+        PROVIDER_SUPPORTED_PARAMS: window.PROVIDER_SUPPORTED_PARAMS,
         DEFAULT_SETTINGS: window.DEFAULT_SETTINGS,
         API_PARAM_DESCRIPTIONS: window.API_PARAM_DESCRIPTIONS
     };
@@ -61,12 +78,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.currentSelectedProviderValue = loadedSettings.lastActiveProvider;
     const activeProviderApiSettings = loadedSettings.apiSettings[window.currentSelectedProviderValue] ||
-                                    window.DEFAULT_SETTINGS.apiSettings[window.currentSelectedProviderValue];
-    window.currentSelectedModelValue = activeProviderApiSettings.selectedModelValue;
+        window.DEFAULT_SETTINGS.apiSettings[window.currentSelectedProviderValue];
+    window.currentSelectedModelValue = activeProviderApiSettings?.selectedModelValue ?? null;
 
     window.UiHandlers.applySettingsToDOM(loadedSettings);
 
-    // --- Event Listeners Setup (Post-load and UI application) ---
+    // --- Event Listeners Setup ---
+    if (uiElements.clearChatButton) {
+        uiElements.clearChatButton.addEventListener('click', () => window.UiHandlers.clearChat());
+    }
     if (uiElements.settingsButton) {
         uiElements.settingsButton.addEventListener('click', () => window.UiHandlers.openSettingsDialog());
     }
@@ -86,25 +106,24 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function handleApiCredentialsChange() {
-        console.log("API credentials changed. Attempting to refresh models if applicable.");
         let canFetch = false;
         let credErrorMessage = "API configuration incomplete for model fetching.";
         const provider = window.currentSelectedProviderValue;
 
         if (provider === 'openai') {
-            if (uiElements.apiKeyInput.value.trim() && uiElements.apiUrlInput.value.trim()) {
+            if (uiElements.apiKeyInput?.value.trim() && uiElements.apiUrlInput?.value.trim()) {
                 canFetch = true;
             } else {
                 credErrorMessage = "API key and URL required for OpenAI models.";
             }
         } else if (provider === 'googleai') {
-            if (uiElements.apiKeyInput.value.trim()) {
+            if (uiElements.apiKeyInput?.value.trim()) {
                 canFetch = true;
             } else {
                 credErrorMessage = "API key required for Google AI models.";
             }
         } else {
-             credErrorMessage = `Provider "${provider || 'None'}" not configured for model fetching or unknown.`;
+            credErrorMessage = `Provider "${provider || 'None'}" not configured for model fetching or unknown.`;
         }
 
         if (canFetch) {
@@ -114,17 +133,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    const debouncedCredentialsChange = debounce(handleApiCredentialsChange, 400);
+    window.UiHandlers._onBeforeProviderSwitch = () => debouncedCredentialsChange.cancel();
+
     if (uiElements.apiKeyInput) {
         uiElements.apiKeyInput.addEventListener('input', () => {
             window.SettingsManager.saveSettings(window.SettingsManager.getCurrentSettings(uiElements));
-            handleApiCredentialsChange();
+            debouncedCredentialsChange();
         });
     }
     if (uiElements.apiUrlInput) {
         uiElements.apiUrlInput.addEventListener('input', () => {
             window.SettingsManager.saveSettings(window.SettingsManager.getCurrentSettings(uiElements));
             if (window.currentSelectedProviderValue === 'openai') {
-                handleApiCredentialsChange();
+                debouncedCredentialsChange();
             }
         });
     }
@@ -146,7 +168,8 @@ document.addEventListener('DOMContentLoaded', () => {
             event.stopPropagation();
             window.UiHandlers.showTooltip(icon, true);
         });
-        if (!window.matchMedia("(pointer: coarse)").matches) {
+        const isCoarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+        if (!isCoarsePointer) {
             icon.addEventListener('mouseenter', () => {
                 if (!window.UiHandlers.clickedTooltip) window.UiHandlers.showTooltip(icon, false);
             });
@@ -168,16 +191,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     const toggleCheckbox = document.getElementById(`enable-${paramId}`);
                     if (inputElement) inputElement.value = paramDefaults.value;
                     if (toggleCheckbox) {
-                        const previousCheckedState = toggleCheckbox.checked;
                         toggleCheckbox.checked = paramDefaults.enabled;
-                        if(inputElement) inputElement.disabled = !toggleCheckbox.checked;
-                        if (previousCheckedState !== toggleCheckbox.checked) {
-                             toggleCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
-                        }
+                        if (inputElement) inputElement.disabled = !toggleCheckbox.checked;
                     }
                 }
+                window.UiHandlers.updateParamSupportForProvider(window.currentSelectedProviderValue);
                 window.SettingsManager.saveSettings(window.SettingsManager.getCurrentSettings(uiElements));
-                console.log("API parameters have been reset and saved.");
             }
         });
     }
@@ -201,7 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (uiElements.refreshModelsButton) {
         uiElements.refreshModelsButton.addEventListener('click', async () => {
-            console.log("Refresh models button clicked.");
+            debouncedCredentialsChange.cancel();
             uiElements.refreshModelsButton.classList.add('loading');
             uiElements.refreshModelsButton.disabled = true;
             try {
@@ -215,16 +234,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // --- Chat Input: Send Button Listener ---
     if (uiElements.sendButton && window.UiHandlers && typeof window.UiHandlers.handleSendMessage === 'function') {
         uiElements.sendButton.addEventListener('click', () => {
             window.UiHandlers.handleSendMessage();
         });
-    } else {
-        console.error("Send button or UiHandlers.handleSendMessage not available for chat input.");
     }
 
-    // --- Chat Input: Enter Key Listener ---
     if (uiElements.messageInput && window.UiHandlers && typeof window.UiHandlers.handleSendMessage === 'function') {
         uiElements.messageInput.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
@@ -232,9 +247,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.UiHandlers.handleSendMessage();
             }
         });
-    } else {
-        console.error("Message input or UiHandlers.handleSendMessage not available for chat input.");
     }
+
+    // Escape key closes open popovers or settings dialog
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        if (window.UiHandlers.clickedTooltip) {
+            window.UiHandlers.removeTooltip(window.UiHandlers.clickedTooltip, true);
+        } else if (uiElements.customModelSelect?.classList.contains('open')) {
+            uiElements.customModelSelect.classList.remove('open');
+        } else if (uiElements.customProviderSelect?.classList.contains('open')) {
+            uiElements.customProviderSelect.classList.remove('open');
+        } else if (uiElements.settingsDialog?.classList.contains('active')) {
+            window.UiHandlers.closeSettingsDialog();
+        }
+    });
 
     // Unified Window Click Listener
     window.addEventListener('click', (event) => {
@@ -265,10 +292,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // --- Initial Model Fetch ---
-    console.log("Attempting initial model fetch based on loaded/default settings...");
     const initialProvider = window.currentSelectedProviderValue;
-    const initialApiKey = uiElements.apiKeyInput.value.trim();
-    const initialApiUrl = uiElements.apiUrlInput.value.trim();
+    const initialApiKey = uiElements.apiKeyInput?.value.trim() || '';
+    const initialApiUrl = uiElements.apiUrlInput?.value.trim() || '';
     let initialFetchCanProceed = false;
     let initialCredErrorMessage = "API configuration incomplete for model fetching.";
 
@@ -283,13 +309,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (initialFetchCanProceed) {
-        console.log(`Initial fetch for provider "${initialProvider}" can proceed.`);
         window.UiHandlers.fetchAndPopulateModels(false).catch(err => console.error("Initial model fetch failed:", err));
     } else {
-        console.log(`Skipping initial model fetch: ${initialCredErrorMessage}`);
         window.UiHandlers.showModelLoading(false);
         window.UiHandlers.updateModelDropdownOnCredentialError(initialCredErrorMessage);
     }
-
-    console.log("AI Playground Initialization complete.");
 });

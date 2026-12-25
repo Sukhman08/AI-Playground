@@ -44,3 +44,7 @@ Do not save API keys in a shared or untrusted browser profile.
 - **No persistent chat history** — Messages live only in memory for the current page session and are cleared on refresh or with the Clear Chat button. The most recent 10 user/assistant messages are sent as context.
 - **API keys in `localStorage`** — Browser storage is readable by any script running on the same origin.
 - **Streaming compatibility** — Some OpenAI-compatible proxies buffer or ignore `stream: true`; the client falls back to reading a standard JSON response when the server does not return SSE.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
